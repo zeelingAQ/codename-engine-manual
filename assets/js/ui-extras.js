@@ -21,6 +21,19 @@
   }
   applyTheme(LS.get(THEME_KEY, 'dark'));
 
+  /* ---------------- 正文字体 ---------------- */
+  var FONT_KEY = 'cne-font';
+  function applyFont(f) {
+    if (['hei', 'song', 'kai'].indexOf(f) < 0) f = 'hei';
+    html.setAttribute('data-font', f);
+    LS.set(FONT_KEY, f);
+    var seg = document.getElementById('fontSeg');
+    if (seg) [].forEach.call(seg.children, function (b) {
+      b.classList.toggle('is-on', b.getAttribute('data-font') === f);
+    });
+  }
+  applyFont(LS.get(FONT_KEY, 'hei'));
+
   /* ---------------- 缩放 ---------------- */
   var ZOOM_KEY = 'cne-zoom';
   var ZOOM_LABEL = ['86%', '100%', '114%', '130%', '150%'];
@@ -95,6 +108,11 @@
     b.addEventListener('click', function () { applyTheme(b.getAttribute('data-theme')); });
   });
 
+  var fseg = document.getElementById('fontSeg');
+  if (fseg) [].forEach.call(fseg.children, function (b) {
+    b.addEventListener('click', function () { applyFont(b.getAttribute('data-font')); });
+  });
+
   bind('zoomIn', function () { applyZoom(zoom + 1); });
   bind('zoomOut', function () { applyZoom(zoom - 1); });
   bind('bgfxOn', function () { applyBg(true); });
@@ -118,6 +136,8 @@
         '<b>历史归档</b>：当前这版已冻结到 <code>history/v2.1/</code>，旧链接仍然可用，页面顶部与页脚都有入口',
         '<b>开发者模式已从设置面板移除</b>：不放开关、不写说明，只在正文连按三次 <b>7</b> 才会解锁',
         '<b>白天模式修正</b>：左右两栏改为淡蓝色，右栏卡片与进度环同步调亮，不再出现白底黑卡',
+        '<b>白天模式补全</b>：顶栏按钮、设置面板、搜索面板、须知弹窗、滚动条一并改浅色，不再有黑块',
+        '<b>正文字体可选</b>：设置里新增「黑体 / 宋体 / 楷体」，只影响阅读区，标题与代码字体不变',
         '<b>正文与 TXT 同步重建</b>：<code>tools/build-txt.js</code> 重新生成纯文本版'
       ]
     },

@@ -29,8 +29,13 @@
 
   --rad: 14px;
   --rad-sm: 8px;
-  --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  --font-hei: "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-song: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", "TW-Kai", "AR PL UKai CN", serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --mono: var(--font-mono);
+  --sans: var(--font-hei);
+  --read: var(--font-hei);
 
   --shadow: 0 18px 50px rgba(0, 0, 0, .55);
   --topbar-h: 62px;
@@ -1322,6 +1327,61 @@ html[data-theme="light"] .backupbar a{ border-bottom-color:rgba(0,0,0,.3); }
 html[data-theme="light"] .changelog__pick select{ background:#fff; color:#1a1c22; border-color:rgba(0,0,0,.15); }
 html[data-theme="light"] .seg button{ background:rgba(0,0,0,.04); border-color:rgba(0,0,0,.14); color:#3a3f4d; }
 html[data-theme="light"] .ver li{ color:#4a4f5f; }
+html[data-theme="light"] ::-webkit-scrollbar-track{ background:#eef3f9; }
+html[data-theme="light"] ::-webkit-scrollbar-thumb{ background:#c6d6e6; border-color:#eef3f9; }
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover{ background:#a9c1d8; }
+html[data-theme="light"] .modeswitch{
+  background:#ffffff; border-color:#d7e2ee;
+}
+html[data-theme="light"] .iconbtn{
+  background:#ffffff; border-color:#d7e2ee; color:#22405c;
+}
+html[data-theme="light"] .iconbtn:hover{ background:#eaf3fb; border-color:#bcd3e6; color:#0f2b42; }
+html[data-theme="light"] .modeswitch__btn{ color:#3a4757; }
+html[data-theme="light"] .modeswitch__btn:hover{ background:#eaf3fb; color:#0f2b42; }
+html[data-theme="light"] .modeswitch__btn[aria-pressed="true"]{
+  color:#0b2a43; background:linear-gradient(180deg,#ffffff,#dbe9f6);
+  box-shadow:0 2px 10px rgba(90,150,200,.18);
+}
+html[data-theme="light"] .topbar__wiki{
+  background:rgba(194,75,153,.10); border-color:rgba(194,75,153,.42); color:#8f2f6e;
+}
+html[data-theme="light"] .sheet{ background:rgba(243,241,236,.88); }
+html[data-theme="light"] .sheet__panel{
+  background:#ffffff; border-color:#d7e2ee; box-shadow:0 24px 60px rgba(30,50,80,.20);
+}
+html[data-theme="light"] .sheet__row{ border-bottom-color:rgba(22,25,35,.12); }
+html[data-theme="light"] .btn--ghost{
+  background:#ffffff; border-color:#d7e2ee; color:#22405c;
+}
+html[data-theme="light"] .btn--ghost:hover{ background:#eaf3fb; color:#0f2b42; border-color:#bcd3e6; }
+html[data-theme="light"] .gate{ background:rgba(243,241,236,.9); }
+html[data-theme="light"] .gate__panel{
+  background:linear-gradient(180deg,#ffffff,#f6f8fb); border-color:#cfdbe8;
+  box-shadow:0 26px 70px rgba(30,50,80,.22);
+}
+html[data-theme="light"] .gate__strip{
+  background:repeating-linear-gradient(115deg, var(--yellow) 0 14px, #e2e9f1 14px 28px);
+}
+html[data-theme="light"] .gate__quote{
+  background:rgba(255,212,71,.20); color:#6b4a00;
+}
+html[data-theme="light"] .gate__time span{
+  background:#eef4fa; border-color:#d7e2ee; color:#3d4b5c;
+}
+html[data-theme="light"] .gate__body strong,
+html[data-theme="light"] .gate__time span b{ color:#14283c; }
+html[data-theme="light"] .palette{ background:rgba(243,241,236,.88); }
+html[data-theme="light"] .palette__box{
+  background:#ffffff; border-color:#cfdbe8; box-shadow:0 24px 60px rgba(30,50,80,.2);
+}
+html[data-theme="light"] .palette__input{ background:#ffffff; color:#14283c; }
+html[data-theme="light"] .palette__item{ color:#33404f; }
+html[data-theme="light"] .palette__item:hover,
+html[data-theme="light"] .palette__item.is-sel{ background:#e8f2fb; color:#0f2b42; }
+html[data-theme="light"] .palette__foot{ background:#f4f9fd; border-color:#e2ebf3; }
+html[data-theme="light"] .update-tip button{ color:#22405c; }
+
 
 /* 白天模式：内容区的深色表面统一改浅，避免白底白字 */
 html[data-theme="light"] .hero h1 span{
@@ -1370,6 +1430,15 @@ html[data-theme="light"] .sec code:not(pre code):not(.xmlrow__code){
 }
 html[data-theme="light"] .rail__item.is-active,
 html[data-theme="light"] .rail__item.is-active:hover{ color:#0f2b42; }
+
+/* ---- 正文字体：只影响阅读区，不影响标题与代码 ---- */
+html[data-font="song"]{ --read: var(--font-song); }
+html[data-font="kai"]{ --read: var(--font-kai); }
+.sec p, .sec li, .sec dd, .sec td, .sec th,
+.callout, .hero__lead, .gate__body, .ver li,
+.pullquote, .sheet__row > span:first-child{ font-family: var(--read); }
+.sec h2, .sec h3, .sec h4, .hero h1,
+.topbar, .rail__head, .hero__kicker{ font-family: var(--sans); }
 
 /* ---- 缩放：整体字号 ---- */
 :root{ --zoom:1; }

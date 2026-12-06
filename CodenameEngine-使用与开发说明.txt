@@ -4,7 +4,7 @@
 ════════════════════════════════════════════════════════════════════════
 
 　当前版本：Windows Builds #1392（引擎版本 1.1.0，Mod API v3）
-　文档整理时间：2026-10-23
+　文档整理时间：2026-12-06（初版 2026-10-23）
 　制作：一人制作
 
 　本文档对应的下载地址：
@@ -17,8 +17,9 @@
 ────────────────────────────────────────────────────────────────────────
 
   本网页（或本版本）不保证对后续更新完全有效。引擎更新很快，接口会改名、目录
-  会挪位，某些写法过一两个版本就失效。本文整理于 2026-10-23，对应 Windows
-  Builds #1392；若你手上的引擎更新，请把本文当作思路参考，而不是标准答案。
+  会挪位，某些写法过一两个版本就失效。本文初版整理于 2026-10-23、2026-12-06
+  对照官方库校对，对应 Windows Builds #1392；若你手上的引擎更新，请把本文当
+  作思路参考，而不是标准答案。
 
   你有更好的选择。官方 Wiki 才是唯一权威、随时更新、还带官方示例的地方。本文
   只是把中文环境下最容易卡住的地方讲得更细一点。
@@ -104,6 +105,11 @@
 　　49　Discord 状态：改「正在玩什么」（DISCORD RPC）
 　　50　附录：快捷键、术语与链接（APPENDIX）
 
+　第七部分 · 官方库实读
+　　51　官方库实读：仓库、包与关键文件（OFFICIAL REPO / STRUCTURE）
+　　52　官方库实读：脚本系统、谱面解析与资源库（OFFICIAL REPO / SCRIPTING & CHARTS）
+　　53　官方库实读：构建环境与移动端现状（OFFICIAL REPO / BUILD & MOBILE）
+
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -159,10 +165,10 @@
   ■ 关于时效性（很重要）
   ────────────────────
 
-    Codename Engine 的更新节奏很快，接口改名、目录搬家都是常事。本文整理于
-    2026-10-23，对应 Windows Builds #1392（v1.1.0，Mod API v3）。如果你的版本
-    比这更新，请把它当「思路参考」而不是「标准答案」；遇到对不上的地方，第一优
-    先级永远是官方 Wiki。
+    Codename Engine 的更新节奏很快，接口改名、目录搬家都是常事。本文初版整理于
+    2026-10-23、2026-12-06 对照官方库在线校对了一次，对应 Windows Builds #1392
+    （v1.1.0，Mod API v3）。如果你的版本比这更新，请把它当「思路参考」而不是「
+    标准答案」；遇到对不上的地方，第一优先级永远是官方 Wiki。
 
     【注意：免责】
       本文档不保证对后续更新完全有效。涉及具体行为时，请以你手上那个版本的实际表
@@ -11475,9 +11481,9 @@
   ■ 最后
   ──────
 
-    这份文档整理于 2026-10-23，对应 Windows Builds #1392 / v1.1.0。引擎会继续
-    变，文档不一定跟得上 —— 遇到冲突，以官方 Wiki 和你手上那个版本的实际行为为
-    准。
+    这份文档初版整理于 2026-10-23，2026-12-06 对照官方库校对，对应 Windows
+    Builds #1392 / v1.1.0。引擎会继续变，文档不一定跟得上 —— 遇到冲突，以官方
+    Wiki 和你手上那个版本的实际行为为准。
 
     制作：一人制作。如果这份东西帮你少走了几个小时的弯路，那就够了。
 
@@ -11670,13 +11676,350 @@
   ■ 版本与免责
   ──────────
 
-    本页整理于 2026-10-23，对应 Windows Builds #1392 / v1.1.0 / Mod API v3。引
-    擎仍在快速迭代 —— 接口会改名、目录会挪位、某些写法过一两个版本就失效。遇到
-    冲突，以你手上版本的源码与实际表现为准。
+    本页初版整理于 2026-10-23，2026-12-06 对照官方库校对，对应 Windows Builds
+    #1392 / v1.1.0 / Mod API v3。引擎仍在快速迭代 —— 接口会改名、目录会挪位、
+    某些写法过一两个版本就失效。遇到冲突，以你手上版本的源码与实际表现为准。
 
     背景音乐：Juhani Junkala《Chiptune Adventures – Stage 1》，CC0（公有领域）
     授权，可自由使用；来源 OpenGameArt（
     https://opengameart.org/content/4-chiptunes-adventure）。
+
+
+════════════════════════════════════════════════════════════════════════
+　第七部分 · 官方库实读
+════════════════════════════════════════════════════════════════════════
+
+
+────────────────────────────────────────────────────────────────────────
+　第 51 节　官方库实读：仓库、包与关键文件
+　OFFICIAL REPO / STRUCTURE
+────────────────────────────────────────────────────────────────────────
+
+　关键词：源码、目录、文件规模、2026-12
+
+
+  ■ 版本定位
+  ────────
+
+    ［项目 ｜ 值］
+      · 仓库 ｜ CodenameCrew/CodenameEngine
+      · 分支 / HEAD ｜ main @ 639eeed（2026-12-04）
+      · 版本号 ｜ project.xml 写 1.1.0
+      · tag ｜ 只有 v1.1.0-rc1 ~ rc4，没有正式 1.1.0
+      · 源码规模 ｜ 371 个 .hx（source/funkin 363 个）
+      · 官方平台 ｜ Windows x64 / macOS Universal / Linux x64
+      · 未支持 ｜ Web（HTML5）、移动端（README 里都没勾选）
+
+
+  ■ 六个包各管什么
+  ──────────────
+
+    ［包 ｜ 职责 ｜ 代表文件］
+      · game/ ｜ 打歌本体：状态机、角色、舞台、音符、判定、结算 ｜ PlayState
+        Character Stage Note Strum StrumLine HealthIcon
+      · backend/ ｜ 基础设施：脚本、资源、系统、谱面、着色器、工具 ｜ Script
+        Paths Flags Main Chart
+      · editors/ ｜ 三套编辑器 + 通用编辑件 ｜ Charter CharacterEditor
+        StageEditor UndoList
+      · menus/ ｜ 标题 / 主菜单 / 自由游玩 / 故事 / 暂停 / 制作名单 ｜
+        TitleState MainMenuState FreeplayState ModSwitchMenu
+      · options/ ｜ 设置树、按键重绑、玩家档案 ｜ Options OptionsMenu TreeMenu
+        PlayerSettings
+      · savedata/ ｜ 存档读写 ｜ FunkinSave
+
+
+  ■ 关键文件的行数（2026-12 实测）
+  ──────────────────────────────
+
+    ［文件 ｜ 行数 ｜ 你什么时候会打开它］
+      · editors/charter/Charter.hx ｜ 2812 ｜ 改编辑器任何交互
+      · game/PlayState.hx ｜ 2612 ｜ 改一局歌里的任何逻辑
+      · game/Character.hx ｜ 679 ｜ 改角色加载 / 动画 / 偏移
+      · game/Stage.hx ｜ 546 ｜ 改舞台解析与相机
+      · backend/scripting/Script.hx ｜ 485 ｜ 改脚本能力、加默认变量
+      · backend/system/Flags.hx ｜ 484 ｜ 加/改 flags.ini 的项
+      · backend/assets/Paths.hx ｜ 476 ｜ 改资源查找顺序
+      · backend/system/Controls.hx ｜ 383 ｜ 改按键定义（宏生成）
+      · backend/chart/Chart.hx ｜ 380 ｜ 改谱面装载与难度
+      · backend/system/Main.hx ｜ 349 ｜ 改启动流程与命令行参数
+      · backend/scripting/ScriptPack.hx ｜ 209 ｜ 改一组脚本的公共变量
+      · backend/system/MainState.hx ｜ 211 ｜ 改「进哪个界面」的判断
+
+    【注意：行号不是接口】
+      这张表只用来判断「该去哪个文件里找」。真正定位请用搜索：字段名、回调名、
+      XML 属性名在源码里都是唯一的，比行号可靠。
+
+
+  ■ backend 内部再分七块
+  ────────────────────
+
+      ▸ backend/assets/
+          资源库：Paths AssetsLibraryList ModsFolder ModsFolderLibrary
+          ZipFolderLibrary ScriptedAssetLibrary TranslatedAssetLibrary AssetSource
+      ▸ backend/chart/
+          谱面：Chart ChartData EventsData FNFLegacyParser PsychParser VSliceParser
+      ▸ backend/scripting/
+          脚本：Script ScriptPack GlobalScript EventManager ModState ModSubState
+          HScript MultiThreadedScript DummyScript
+      ▸ backend/shaders/
+          着色器：FunkinShader CustomShader ScriptableShader BloomEffect
+          OverlayShader WiggleEffect
+      ▸ backend/system/
+          系统：Main MainState Flags Controls Conductor Logs CommandLineHandler
+          FunkinGame + console/ framerate/ macros/ modules/ net/ updating/ github/
+      ▸ backend/utils/
+          工具：CoolUtil XMLUtil IniUtil ZipUtil SysZip MemoryUtil NativeAPI
+          NdllUtil WindowUtils TranslationUtil DiscordUtil HttpUtil MatrixUtil 等 25
+          个
+      ▸ backend/week/
+          周目数据（Story Mode 用）
+
+
+  ■ 两个编译期开关，决定了「别人的构行为什么和你的不一样」
+  ──────────────────────────────────────
+
+    project.xml 里 COMPILE_ALL_CLASSES（默认开）会把全部类打进包，方便 hscript
+    反射；关掉它走 CUSTOM_CLASSES，只编译用到的类，包体小、启动快，但脚本里
+    Type.resolveClass 找不到没被引用的类。同一个源码，两种构建行为可以完全不同，
+    这也是第 47 节讲编译开关的意义。
+
+    另外 THREE_D_SUPPORT（默认开，依赖 foxlite）、NAPE_ENABLED（物理）、
+    GITHUB_API、VIDEO_CUTSCENES、DISCORD_RPC 都是按平台条件开的，删掉定义对应
+    的功能就直接消失，不是运行时开关。
+
+
+────────────────────────────────────────────────────────────────────────
+　第 52 节　官方库实读：脚本系统、谱面解析与资源库
+　OFFICIAL REPO / SCRIPTING & CHARTS
+────────────────────────────────────────────────────────────────────────
+
+　关键词：HScript、谱面、Psych、V-Slice、资源库
+
+
+  ■ scripting 目录里都有什么
+  ────────────────────────
+
+    ［文件 ｜ 作用］
+      · Script.hx ｜ 单脚本：编译、取值、调用、热重载
+      · ScriptPack.hx ｜ 一组脚本：公共变量、统一回调
+      · GlobalScript.hx ｜ 全局脚本（跨状态常驻）
+      · EventManager.hx ｜ 事件派发：谁在监听、按什么顺序调
+      · ModState.hx / ModSubState.hx ｜ 允许脚本覆盖行为的 State 基类
+      · HScript.hx ｜ hscript-improved 的接入口
+      · MultiThreadedScript.hx ｜ 把脚本放到线程里跑（重活别卡主线程）
+      · DummyScript.hx ｜ 空实现，占位 / 关脚本调试用
+      · events/ ｜ 事件对象定义，对应第 31 节的字段表
+
+
+  ■ Script 对外的方法（挑常用的）
+  ─────────────────────────────
+
+      ▸ Script.create(path)
+          按路径建脚本
+      ▸ Script.fromString(code, path)
+          从字符串建，不落盘
+      ▸ script.load() / reload()
+          编译 / 重新编译（改完脚本热重载靠它）
+      ▸ script.call(name, args)
+          调脚本里的函数
+      ▸ script.callOne(name, arg)
+          单参数版，少一次数组分配
+      ▸ script.get(name) / set(name, v)
+          读写脚本变量
+      ▸ script.setParent(obj)
+          把 this 挂到某个对象上，脚本里就能直接点字段
+      ▸ script.error(text)
+          从脚本里抛引擎级错误（比 trace 好找）
+
+
+  ■ 三套谱面解析器
+  ──────────────
+
+    ［解析器 ｜ 吃什么 ｜ 注意］
+      · FNFLegacyParser ｜ 原版 FNF 的 song.json ｜ 最老的结构，字段名和现在差很
+        多
+      · PsychParser ｜ Psych 谱面，pre-1.0.0 与 1.0.0 都吃 ｜ Camera Movement /
+        Alt Animation Toggle / BPM Change 这三个事件它自己处理，不走事件系统
+      · VSliceParser ｜ V-Slice：一个文件装所有难度 ｜ 解析结果是一组 {diffName,
+        chart}，不是单个谱面
+
+
+  ■ 资源查找的顺序
+  ──────────────
+
+      1. Paths 按 mods/<当前mod>/ → mods/<addons>/ → 引擎自带 assets/ 的顺序找
+      2. 同名的后加载者覆盖前者（所以 addons 能改 mod 的东西）
+      3. ZipFolderLibrary 让 .zip 里的资源也能直接读，不必解包
+      4. ScriptedAssetLibrary 允许脚本在运行时「凭空造」资源（比如动态生成的图）
+
+
+  ■ V-Slice 的结构为什么难移植
+  ──────────────────────────
+
+    V-Slice 把所有难度塞进同一个文件：外层是 notes，里面按难度名分键，每个键下
+    才是 song。所以 VSliceParser.parse() 的签名是带输出参数的——它不返回一个谱
+    面，而是往 resultCharts 里塞一组：
+
+  ┌─ 代码：VSliceParser 的入口（节选） ［haxe］
+  │ public static function parse(metaData:Dynamic, chartData:Dynamic,
+  │     resultMeta:ChartMetaData, resultCharts:Array<ChartDataWithInfo>, ?songID:String) {
+  │   parseMeta(metaData, resultMeta, songID);
+  │   for (diff in Reflect.fields(chartData.notes)) {
+  │     // 每个 diff 一段 → 转成引擎自己的 ChartData
+  │   }
+  │ }
+  └─ 代码结束
+
+    【建议：移植顺序】
+      先跑 PsychParser 把「能出音」跑通，再考虑 V-Slice。因为 V-Slice 的 meta 还
+      带 customValues，官方要求用 SONG.meta.customValues.xxx 取，和 Psych 的写法
+      不通用。
+
+
+  ■ 脚本里造资源的最短路径
+  ──────────────────────
+
+  ┌─ 代码：在 hscript 里挂一段临时脚本 ［haxe］
+  │ var s = Script.fromString('
+  │   function onCreate() {
+  │     trace("hello from string");
+  │   }
+  │ ', 'inline-test');
+  │ s.load();
+  │ add(s);   // 挂到当前 State 上，跟着状态销毁
+  └─ 代码结束
+
+    ScriptedAssetLibrary 与它配合，就能做到「脚本生成图 → 立即当资源用」，不需
+    要重启也不需要写文件。
+
+
+────────────────────────────────────────────────────────────────────────
+　第 53 节　官方库实读：构建环境与移动端现状
+　OFFICIAL REPO / BUILD & MOBILE
+────────────────────────────────────────────────────────────────────────
+
+　关键词：构建、Haxe、依赖、移动端、规约
+
+
+  ■ 环境要求
+  ────────
+
+    ［项 ｜ 要求 ｜ 备注］
+      · Haxe ｜ 4.3.7 ｜ 不要用 4.4 / 最新的 nightly
+      · C++ 编译器 ｜ Windows：VS Build Tools 2022（MSVC v143 + Win SDK）；macOS：
+        Xcode；Linux：gcc / g++ ｜ Linux 还要装 libvlc 才有视频播放
+      · Git ｜ 官方版 git-scm，安装选项保持默认 ｜ 它会影响行尾与符号链接
+      · Haxelib ｜ 先 haxelib selfupdate，出现 repository requires reformatting
+        警告不要按提示改 ｜ 改了会把库结构弄坏
+
+
+  ■ 依赖清单（全是 fork）
+  ─────────────────────
+
+    ［库 ｜ 来源 / 分支 ｜ 作用］
+      · hxcpp ｜ cne-hxcpp ｜ C++ 目标编译器
+      · openfl ｜ cne-openfl @ cne ｜ 运行时
+      · lime ｜ cne-lime @ cne ｜ 窗口 / 音频 / 系统层
+      · flixel ｜ cne-flixel @ cne ｜ 游戏框架
+      · flixel-addons ｜ cne-flixel-addons @ dev ｜ 附加组件
+      · flixel-animate ｜ cne-flixel-animate @ experimental ｜ Animate Atlas（角
+        色/大图省内存）
+      · hscript-improved ｜ hscript-improved @ codename-dev ｜ 脚本语言的魔改版
+      · foxlite ｜ cne-foxlite ｜ 3D 后端
+      · hxvlc / hxdiscord_rpc ｜ cne-hxvlc / cne-hxdiscord_rpc @ old ｜ 视频过场
+        / Discord 状态
+      · hxWebSockets markdown nape-haxe4 ｜ haxelib 原版 ｜ 网络 / Markdown / 物
+        理
+
+
+  ■ 当前实测到的版本组合（2026-12）
+  ───────────────────────────────
+
+      ▸ lime
+          8.3.2（cne-lime）
+      ▸ openfl
+          9.5.2（cne-openfl）
+      ▸ flixel
+          6.2.1（cne-flixel）
+      ▸ hxcpp
+          4.3.2（cne-hxcpp）
+      ▸ Haxe
+          4.3.7
+
+
+  ■ 构建命令
+  ────────
+
+  ┌─ 代码：Linux / macOS ［bash］
+  │ bash building/setup-unix.sh      # 拉依赖、编 lime（只需一次）
+  │ bash building/cne-unix.sh --help # 看它支持的开关
+  │ haxelib run lime build linux -release
+  └─ 代码结束
+
+
+  ■ 移动端到底处在什么状态
+  ──────────────────────
+
+    ［证据 ｜ 现状］
+      · README 平台列表 ｜ Windows x64 / macOS Universal / Linux x64；Web 与
+        Mobile 都是未勾选框
+      · 源码里的条件编译 ｜ #if mobile 只有 1 处、#if android 只有 2 处
+      · VIDEO_CUTSCENES 定义 ｜ desktop || mobile —— 这条是唯一提前给手机铺好的
+      · 结论 ｜ 没有官方手机构建。想要手机端，得自己做输入层、UI 布局、存档路径、
+        视频解码
+
+    【开发提示：社区怎么做的】
+      常见做法是 fork 一份，新增一个 source/mobile/ 包放触摸控件（虚拟按键、触控
+      板、输入 ID 映射），再改 PlayState、Controls、HUD 的布局与输入分支。侵入面
+      很大，意味着以后跟上游合并会非常痛——决定 fork 之前先想清楚。
+
+
+  ■ 使用规约（做 fork / 子引擎前必读）
+  ──────────────────────────────────
+
+      · 可以：拿它当模板做 sub engine，但必须保留 GitHub 贡献者名单，并在 README
+        里写明「基于 Codename Engine」
+      · 可以：发布用它做的可执行 mod，注明引擎来源
+      · 不可以：拿它的代码去做与 Codename Engine 无关的项目
+      · 不可以：把整个引擎原样搬到别的平台发布（mod 除外）
+
+
+  ■ 为什么编译这么慢
+  ────────────────
+
+    hxcpp 会把 Haxe 编译成 C++ 再交给系统编译器，等于编两遍，而且是全量：
+    project.xml 默认 COMPILE_ALL_CLASSES，所有类都要生成 C++。第一次没有任何缓
+    存，10–40 分钟属于正常范围；之后只编改动的部分，通常一两分钟。
+
+
+  ■ 硬编码 vs 软编码：官方给的账
+  ────────────────────────────
+
+    ［ ｜ 软编码（hscript） ｜ 硬编码（改源码）］
+      · 改一行要多久 ｜ 改完刷新即可 ｜ 重编译，几分钟起步
+      · 报错会怎样 ｜ HScript 会兜住，多数情况不崩 ｜ 直接崩，没有安全网
+      · 和别人的 mod 共存 ｜ 能叠加 ｜ 不兼容，只能自己玩
+      · 能拿到什么 ｜ 公开的接口 ｜ 全部，包括私有字段
+      · 性能 ｜ 解释执行，慢一档 ｜ 编译成字节码，最快
+
+    【说明：所以路线怎么选】
+      只改内容 → 软编码；要改机制（比如输入层、分辨率策略、新的编辑器工具）→ 才
+      fork。别为了改一个数值去 fork，那是纯亏。
+
+
+  ■ 从官方库出发的一个最小验证流程
+  ──────────────────────────────
+
+      1. git clone 官方仓库，先别改任何东西
+      2. 跑 building/setup-unix.sh（Windows 用 setup-windows.bat），确认库全装好
+      3. 直接 haxelib run lime build linux（或 windows）编一次原版，确认「不改也
+        能编译」
+      4. 跑起来，按 F2 看控制台有没有红字
+      5. 再动手改一个最小的地方，重新编，确认增量编译正常
+      6. 最后才决定要不要开分支做 fork
+
+    第 3 步是最容易被跳过、也最容易坑人的一步：如果原版都编不过，那一定不是你
+    的问题，先把环境摆平再谈改代码。
 
 
 ════════════════════════════════════════════════════════════════════════

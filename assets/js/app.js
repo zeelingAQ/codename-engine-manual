@@ -583,7 +583,7 @@
       + '<div class="stat"><span>章节总数</span><b>' + total + '</b></div>'
       + '<div class="stat"><span>示例代码块</span><b>' + codes + '</b></div>'
       + '<div class="stat"><span>当前模式字数</span><b id="hudChars">—</b></div>'
-      + '<div class="stat"><span>文档整理</span><b>2026-10-23</b></div>'
+      + '<div class="stat"><span>文档整理</span><b>2026-12-06</b></div>'
       + '</div>'
 
       + '<div class="hud__card">'

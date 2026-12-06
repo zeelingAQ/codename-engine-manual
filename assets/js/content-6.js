@@ -3733,7 +3733,7 @@
           "p": "这一节是**速查**：快捷键、术语、链接、import 总表。"
         },
         {
-          "p": "**本站按键**：`1/2/3` 切档、`Ctrl+K` 搜索、`J/K` 上下章、`?` 面板、`M` 音乐、`7` 开发者模式。"
+          "p": "**本站按键**：`1/2/3` 切档、`Ctrl+K` 搜索、`J/K` 上下章、`?` 面板、`M` 音乐。（站内没有单键开发者开关，连按三次 `7` 才会解锁，正常阅读用不到。）"
         },
         {
           "p": "**引擎按键**：`F2` 控制台、`F3` 帧率、`F4` 检查器、`F5` 重载、`Shift+F5` 重载脚本。"
@@ -4000,7 +4000,7 @@
           "h": "最后"
         },
         {
-          "p": "这份文档整理于 **2026-10-23**，对应 **Windows Builds #1392 / v1.1.0**。引擎会继续变，文档不一定跟得上 —— 遇到冲突，**以官方 Wiki 和你手上那个版本的实际行为为准**。"
+          "p": "这份文档初版整理于 **2026-10-23**，**2026-12-06 对照官方库校对**，对应 **Windows Builds #1392 / v1.1.0**。引擎会继续变，文档不一定跟得上 —— 遇到冲突，**以官方 Wiki 和你手上那个版本的实际行为为准**。"
         },
         {
           "p": "制作：**一人制作**。如果这份东西帮你少走了几个小时的弯路，那就够了。"
@@ -4513,10 +4513,342 @@
           "h": "版本与免责"
         },
         {
-          "p": "本页整理于 **2026-10-23**，对应 **Windows Builds #1392 / v1.1.0 / Mod API v3**。引擎仍在快速迭代 —— 接口会改名、目录会挪位、某些写法过一两个版本就失效。**遇到冲突，以你手上版本的源码与实际表现为准。**"
+          "p": "本页初版整理于 **2026-10-23**，**2026-12-06 对照官方库校对**，对应 **Windows Builds #1392 / v1.1.0 / Mod API v3**。引擎仍在快速迭代 —— 接口会改名、目录会挪位、某些写法过一两个版本就失效。**遇到冲突，以你手上版本的源码与实际表现为准。**"
         },
         {
           "p": "背景音乐：**Juhani Junkala《Chiptune Adventures – Stage 1》**，CC0（公有领域）授权，可自由使用；来源 [OpenGameArt](https://opengameart.org/content/4-chiptunes-adventure)。"
+        }
+      ]
+    }
+  ]
+});
+
+  window.CNE.addPart({
+  "id": "p7",
+  "name": "第七部分 · 官方库实读",
+  "short": "PART 07",
+  "color": "var(--cyan)",
+  "sections": [
+    {
+      "id": "official-repo-structure",
+      "num": "51",
+      "title": "官方库实读：仓库、包与关键文件",
+      "en": "OFFICIAL REPO / STRUCTURE",
+      "tags": ["源码", "目录", "文件规模", "2026-12"],
+      "simple": [
+        { "p": "这一节对应的是**官方仓库 `CodenameCrew/CodenameEngine` 的 main 分支**（2026-12-04 的提交），不是某个 fork。" },
+        { "p": "**版本要认清**：`project.xml` 里写着 1.1.0，但远端只有 `v1.1.0-rc1` 到 `rc4` 四个预发布 tag，**没有正式的 1.1.0 tag**。也就是说 main 是「1.1.0 的开发线」，随时会变。" },
+        { "p": "**代码在 `source/`**，一共 371 个 `.hx`，主体全在 `source/funkin/` 下的六个包里。" },
+        { "p": "**两个巨无霸**：`game/PlayState.hx` 2612 行、`editors/charter/Charter.hx` 2812 行。剩下的大多在 100–700 行。" },
+        { "p": "**先看 backend**：脚本、资源、系统都在这儿，改行为之前先知道它怎么组织。" },
+        { "p": "手册前面的章节对应 #1392，官方 main 已经往前走了几周，**行号会漂**，名字一般不变。" }
+      ],
+      "core": [
+        { "h": "版本定位" },
+        {
+          "table": {
+            "head": ["项目", "值"],
+            "rows": [
+              ["仓库", "`CodenameCrew/CodenameEngine`"],
+              ["分支 / HEAD", "`main` @ `639eeed`（2026-12-04）"],
+              ["版本号", "`project.xml` 写 `1.1.0`"],
+              ["tag", "只有 `v1.1.0-rc1` ~ `rc4`，**没有正式 1.1.0**"],
+              ["源码规模", "371 个 `.hx`（`source/funkin` 363 个）"],
+              ["官方平台", "Windows x64 / macOS Universal / Linux x64"],
+              ["未支持", "Web（HTML5）、移动端（README 里都没勾选）"]
+            ]
+          }
+        },
+        { "h": "六个包各管什么" },
+        {
+          "table": {
+            "head": ["包", "职责", "代表文件"],
+            "rows": [
+              ["`game/`", "打歌本体：状态机、角色、舞台、音符、判定、结算", "`PlayState` `Character` `Stage` `Note` `Strum` `StrumLine` `HealthIcon`"],
+              ["`backend/`", "基础设施：脚本、资源、系统、谱面、着色器、工具", "`Script` `Paths` `Flags` `Main` `Chart`"],
+              ["`editors/`", "三套编辑器 + 通用编辑件", "`Charter` `CharacterEditor` `StageEditor` `UndoList`"],
+              ["`menus/`", "标题 / 主菜单 / 自由游玩 / 故事 / 暂停 / 制作名单", "`TitleState` `MainMenuState` `FreeplayState` `ModSwitchMenu`"],
+              ["`options/`", "设置树、按键重绑、玩家档案", "`Options` `OptionsMenu` `TreeMenu` `PlayerSettings`"],
+              ["`savedata/`", "存档读写", "`FunkinSave`"]
+            ]
+          }
+        },
+        { "h": "关键文件的行数（2026-12 实测）" },
+        {
+          "table": {
+            "head": ["文件", "行数", "你什么时候会打开它"],
+            "rows": [
+              ["`editors/charter/Charter.hx`", "2812", "改编辑器任何交互"],
+              ["`game/PlayState.hx`", "2612", "改一局歌里的任何逻辑"],
+              ["`game/Character.hx`", "679", "改角色加载 / 动画 / 偏移"],
+              ["`game/Stage.hx`", "546", "改舞台解析与相机"],
+              ["`backend/scripting/Script.hx`", "485", "改脚本能力、加默认变量"],
+              ["`backend/system/Flags.hx`", "484", "加/改 flags.ini 的项"],
+              ["`backend/assets/Paths.hx`", "476", "改资源查找顺序"],
+              ["`backend/system/Controls.hx`", "383", "改按键定义（宏生成）"],
+              ["`backend/chart/Chart.hx`", "380", "改谱面装载与难度"],
+              ["`backend/system/Main.hx`", "349", "改启动流程与命令行参数"],
+              ["`backend/scripting/ScriptPack.hx`", "209", "改一组脚本的公共变量"],
+              ["`backend/system/MainState.hx`", "211", "改「进哪个界面」的判断"]
+            ]
+          }
+        },
+        {
+          "callout": {
+            "kind": "warn",
+            "title": "行号不是接口",
+            "text": "这张表只用来判断「该去哪个文件里找」。真正定位请用搜索：字段名、回调名、XML 属性名在源码里都是唯一的，比行号可靠。"
+          }
+        }
+      ],
+      "deep": [
+        { "h": "backend 内部再分七块" },
+        {
+          "kv": [
+            ["`backend/assets/`", "资源库：`Paths` `AssetsLibraryList` `ModsFolder` `ModsFolderLibrary` `ZipFolderLibrary` `ScriptedAssetLibrary` `TranslatedAssetLibrary` `AssetSource`"],
+            ["`backend/chart/`", "谱面：`Chart` `ChartData` `EventsData` `FNFLegacyParser` `PsychParser` `VSliceParser`"],
+            ["`backend/scripting/`", "脚本：`Script` `ScriptPack` `GlobalScript` `EventManager` `ModState` `ModSubState` `HScript` `MultiThreadedScript` `DummyScript`"],
+            ["`backend/shaders/`", "着色器：`FunkinShader` `CustomShader` `ScriptableShader` `BloomEffect` `OverlayShader` `WiggleEffect`"],
+            ["`backend/system/`", "系统：`Main` `MainState` `Flags` `Controls` `Conductor` `Logs` `CommandLineHandler` `FunkinGame` + `console/` `framerate/` `macros/` `modules/` `net/` `updating/` `github/`"],
+            ["`backend/utils/`", "工具：`CoolUtil` `XMLUtil` `IniUtil` `ZipUtil` `SysZip` `MemoryUtil` `NativeAPI` `NdllUtil` `WindowUtils` `TranslationUtil` `DiscordUtil` `HttpUtil` `MatrixUtil` 等 25 个"],
+            ["`backend/week/`", "周目数据（Story Mode 用）"]
+          ]
+        },
+        { "h": "两个编译期开关，决定了「别人的构行为什么和你的不一样」" },
+        {
+          "p": "`project.xml` 里 `COMPILE_ALL_CLASSES`（默认开）会把全部类打进包，方便 hscript 反射；关掉它走 `CUSTOM_CLASSES`，只编译用到的类，包体小、启动快，但脚本里 `Type.resolveClass` 找不到没被引用的类。**同一个源码，两种构建行为可以完全不同**，这也是第 47 节讲编译开关的意义。"
+        },
+        {
+          "p": "另外 `THREE_D_SUPPORT`（默认开，依赖 `foxlite`）、`NAPE_ENABLED`（物理）、`GITHUB_API`、`VIDEO_CUTSCENES`、`DISCORD_RPC` 都是按平台条件开的，删掉定义对应的功能就直接消失，不是运行时开关。"
+        }
+      ]
+    },
+    {
+      "id": "official-repo-scripting",
+      "num": "52",
+      "title": "官方库实读：脚本系统、谱面解析与资源库",
+      "en": "OFFICIAL REPO / SCRIPTING & CHARTS",
+      "tags": ["HScript", "谱面", "Psych", "V-Slice", "资源库"],
+      "simple": [
+        { "p": "**脚本系统的入口是 `backend/scripting/Script.hx`**：一个脚本一个实例，`ScriptPack` 负责一组（比如一首歌的多个脚本）共享公共变量。" },
+        { "p": "**可以不给文件直接跑代码**：`Script.fromString(code, path)` 就是干这个的（官方 patch notes 里叫它「不用再造讨厌的新文件」）。" },
+        { "p": "**谱面有三套解析器**：官方自家的 `FNFLegacyParser`、Psych 的 `PsychParser`、V-Slice 的 `VSliceParser`。移植别人的谱面，先看它属于哪一套。" },
+        { "p": "**资源不是「一个文件夹」，是一条链**：`Paths` 在最前面，后面挂着 mods、addons、zip、脚本化资源库，逐层叠加、后加载的覆盖前面的。" },
+        { "p": "**图标、血条、音符这些「小东西」都有专门类**，别自己拿 Sprite 拼——它们已经处理了缩放、判定和脚本回调。" }
+      ],
+      "core": [
+        { "h": "scripting 目录里都有什么" },
+        {
+          "table": {
+            "head": ["文件", "作用"],
+            "rows": [
+              ["`Script.hx`", "单脚本：编译、取值、调用、热重载"],
+              ["`ScriptPack.hx`", "一组脚本：公共变量、统一回调"],
+              ["`GlobalScript.hx`", "全局脚本（跨状态常驻）"],
+              ["`EventManager.hx`", "事件派发：谁在监听、按什么顺序调"],
+              ["`ModState.hx` / `ModSubState.hx`", "允许脚本覆盖行为的 State 基类"],
+              ["`HScript.hx`", "hscript-improved 的接入口"],
+              ["`MultiThreadedScript.hx`", "把脚本放到线程里跑（重活别卡主线程）"],
+              ["`DummyScript.hx`", "空实现，占位 / 关脚本调试用"],
+              ["`events/`", "事件对象定义，对应第 31 节的字段表"]
+            ]
+          }
+        },
+        { "h": "Script 对外的方法（挑常用的）" },
+        {
+          "kv": [
+            ["`Script.create(path)`", "按路径建脚本"],
+            ["`Script.fromString(code, path)`", "从字符串建，不落盘"],
+            ["`script.load()` / `reload()`", "编译 / 重新编译（改完脚本热重载靠它）"],
+            ["`script.call(name, args)`", "调脚本里的函数"],
+            ["`script.callOne(name, arg)`", "单参数版，少一次数组分配"],
+            ["`script.get(name)` / `set(name, v)`", "读写脚本变量"],
+            ["`script.setParent(obj)`", "把 `this` 挂到某个对象上，脚本里就能直接点字段"],
+            ["`script.error(text)`", "从脚本里抛引擎级错误（比 trace 好找）"]
+          ]
+        },
+        { "h": "三套谱面解析器" },
+        {
+          "table": {
+            "head": ["解析器", "吃什么", "注意"],
+            "rows": [
+              ["`FNFLegacyParser`", "原版 FNF 的 `song.json`", "最老的结构，字段名和现在差很多"],
+              ["`PsychParser`", "Psych 谱面，**pre-1.0.0 与 1.0.0 都吃**", "`Camera Movement` / `Alt Animation Toggle` / `BPM Change` 这三个事件它自己处理，不走事件系统"],
+              ["`VSliceParser`", "V-Slice：**一个文件装所有难度**", "解析结果是一组 `{diffName, chart}`，不是单个谱面"]
+            ]
+          }
+        },
+        { "h": "资源查找的顺序" },
+        {
+          "ol": [
+            "`Paths` 按 `mods/<当前mod>/` → `mods/<addons>/` → 引擎自带 `assets/` 的顺序找",
+            "同名的后加载者覆盖前者（所以 addons 能改 mod 的东西）",
+            "`ZipFolderLibrary` 让 `.zip` 里的资源也能直接读，不必解包",
+            "`ScriptedAssetLibrary` 允许脚本在运行时「凭空造」资源（比如动态生成的图）"
+          ]
+        }
+      ],
+      "deep": [
+        { "h": "V-Slice 的结构为什么难移植" },
+        {
+          "p": "V-Slice 把**所有难度塞进同一个文件**：外层是 `notes`，里面按难度名分键，每个键下才是 `song`。所以 `VSliceParser.parse()` 的签名是带输出参数的——它不返回一个谱面，而是往 `resultCharts` 里**塞一组**："
+        },
+        {
+          "code": {
+            "lang": "haxe",
+            "title": "VSliceParser 的入口（节选）",
+            "src": "public static function parse(metaData:Dynamic, chartData:Dynamic,\n    resultMeta:ChartMetaData, resultCharts:Array<ChartDataWithInfo>, ?songID:String) {\n  parseMeta(metaData, resultMeta, songID);\n  for (diff in Reflect.fields(chartData.notes)) {\n    // 每个 diff 一段 → 转成引擎自己的 ChartData\n  }\n}"
+          }
+        },
+        {
+          "callout": {
+            "kind": "tip",
+            "title": "移植顺序",
+            "text": "先跑 `PsychParser` 把「能出音」跑通，再考虑 V-Slice。因为 V-Slice 的 meta 还带 `customValues`，官方要求用 `SONG.meta.customValues.xxx` 取，和 Psych 的写法不通用。"
+          }
+        },
+        { "h": "脚本里造资源的最短路径" },
+        {
+          "code": {
+            "lang": "haxe",
+            "title": "在 hscript 里挂一段临时脚本",
+            "src": "var s = Script.fromString('\n  function onCreate() {\n    trace(\"hello from string\");\n  }\n', 'inline-test');\ns.load();\nadd(s);   // 挂到当前 State 上，跟着状态销毁"
+          }
+        },
+        {
+          "p": "`ScriptedAssetLibrary` 与它配合，就能做到「脚本生成图 → 立即当资源用」，不需要重启也不需要写文件。"
+        }
+      ]
+    },
+    {
+      "id": "official-repo-build",
+      "num": "53",
+      "title": "官方库实读：构建环境与移动端现状",
+      "en": "OFFICIAL REPO / BUILD & MOBILE",
+      "tags": ["构建", "Haxe", "依赖", "移动端", "规约"],
+      "simple": [
+        { "p": "**Haxe 必须是 4.3.7**。官方 `building/README.md` 原话是「不要因为版本更新就装最新的」——版本不对，编译报的错往往和真正的原因无关。" },
+        { "p": "**依赖是 CodenameCrew 自己 fork 的一整套**（lime / openfl / flixel / hxcpp 全是 `cne-` 开头），不是 haxelib 上的原版。混着装必炸。" },
+        { "p": "**首次编译很慢**：装库 10–20 分钟，编 lime 约 10 分钟，首次编引擎 10–40 分钟，缓存能到 10 GB 左右。" },
+        { "p": "**官方自己说编译不是推荐的改法**：软编码改一行两秒，硬编码改一行要重编。" },
+        { "p": "**手机端官方还没做**：README 里 Mobile Support 仍未勾选，源码里只埋了极少数条件编译。" }
+      ],
+      "core": [
+        { "h": "环境要求" },
+        {
+          "table": {
+            "head": ["项", "要求", "备注"],
+            "rows": [
+              ["Haxe", "**4.3.7**", "不要用 4.4 / 最新的 nightly"],
+              ["C++ 编译器", "Windows：VS Build Tools 2022（MSVC v143 + Win SDK）；macOS：Xcode；Linux：`gcc` / `g++`", "Linux 还要装 `libvlc` 才有视频播放"],
+              ["Git", "官方版 git-scm，安装选项保持默认", "它会影响行尾与符号链接"],
+              ["Haxelib", "先 `haxelib selfupdate`，出现 `repository requires reformatting` 警告**不要**按提示改", "改了会把库结构弄坏"]
+            ]
+          }
+        },
+        { "h": "依赖清单（全是 fork）" },
+        {
+          "table": {
+            "head": ["库", "来源 / 分支", "作用"],
+            "rows": [
+              ["`hxcpp`", "`cne-hxcpp`", "C++ 目标编译器"],
+              ["`openfl`", "`cne-openfl` @ `cne`", "运行时"],
+              ["`lime`", "`cne-lime` @ `cne`", "窗口 / 音频 / 系统层"],
+              ["`flixel`", "`cne-flixel` @ `cne`", "游戏框架"],
+              ["`flixel-addons`", "`cne-flixel-addons` @ `dev`", "附加组件"],
+              ["`flixel-animate`", "`cne-flixel-animate` @ `experimental`", "Animate Atlas（角色/大图省内存）"],
+              ["`hscript-improved`", "`hscript-improved` @ `codename-dev`", "脚本语言的魔改版"],
+              ["`foxlite`", "`cne-foxlite`", "3D 后端"],
+              ["`hxvlc` / `hxdiscord_rpc`", "`cne-hxvlc` / `cne-hxdiscord_rpc` @ `old`", "视频过场 / Discord 状态"],
+              ["`hxWebSockets` `markdown` `nape-haxe4`", "haxelib 原版", "网络 / Markdown / 物理"]
+            ]
+          }
+        },
+        { "h": "当前实测到的版本组合（2026-12）" },
+        {
+          "kv": [
+            ["lime", "**8.3.2**（cne-lime）"],
+            ["openfl", "**9.5.2**（cne-openfl）"],
+            ["flixel", "**6.2.1**（cne-flixel）"],
+            ["hxcpp", "**4.3.2**（cne-hxcpp）"],
+            ["Haxe", "**4.3.7**"]
+          ]
+        },
+        { "h": "构建命令" },
+        {
+          "code": {
+            "lang": "bash",
+            "title": "Linux / macOS",
+            "src": "bash building/setup-unix.sh      # 拉依赖、编 lime（只需一次）\nbash building/cne-unix.sh --help # 看它支持的开关\nhaxelib run lime build linux -release"
+          }
+        },
+        { "h": "移动端到底处在什么状态" },
+        {
+          "table": {
+            "head": ["证据", "现状"],
+            "rows": [
+              ["README 平台列表", "Windows x64 / macOS Universal / Linux x64；**Web 与 Mobile 都是未勾选框**"],
+              ["源码里的条件编译", "`#if mobile` 只有 **1 处**、`#if android` 只有 **2 处**"],
+              ["`VIDEO_CUTSCENES` 定义", "`desktop || mobile` —— 这条是唯一提前给手机铺好的"],
+              ["结论", "**没有官方手机构建**。想要手机端，得自己做输入层、UI 布局、存档路径、视频解码"]
+            ]
+          }
+        },
+        {
+          "callout": {
+            "kind": "dev",
+            "title": "社区怎么做的",
+            "text": "常见做法是 fork 一份，新增一个 `source/mobile/` 包放触摸控件（虚拟按键、触控板、输入 ID 映射），再改 `PlayState`、`Controls`、`HUD` 的布局与输入分支。侵入面很大，意味着以后跟上游合并会非常痛——决定 fork 之前先想清楚。"
+          }
+        },
+        { "h": "使用规约（做 fork / 子引擎前必读）" },
+        {
+          "ul": [
+            "**可以**：拿它当模板做 sub engine，但必须保留 GitHub 贡献者名单，并在 README 里写明「基于 Codename Engine」",
+            "**可以**：发布用它做的可执行 mod，注明引擎来源",
+            "**不可以**：拿它的代码去做与 Codename Engine 无关的项目",
+            "**不可以**：把整个引擎原样搬到别的平台发布（mod 除外）"
+          ]
+        }
+      ],
+      "deep": [
+        { "h": "为什么编译这么慢" },
+        {
+          "p": "hxcpp 会把 Haxe 编译成 C++ 再交给系统编译器，等于**编两遍**，而且是全量：`project.xml` 默认 `COMPILE_ALL_CLASSES`，所有类都要生成 C++。第一次没有任何缓存，10–40 分钟属于正常范围；之后只编改动的部分，通常一两分钟。"
+        },
+        { "h": "硬编码 vs 软编码：官方给的账" },
+        {
+          "table": {
+            "head": ["", "软编码（hscript）", "硬编码（改源码）"],
+            "rows": [
+              ["改一行要多久", "改完刷新即可", "重编译，几分钟起步"],
+              ["报错会怎样", "HScript 会兜住，多数情况不崩", "直接崩，没有安全网"],
+              ["和别人的 mod 共存", "能叠加", "**不兼容**，只能自己玩"],
+              ["能拿到什么", "公开的接口", "全部，包括私有字段"],
+              ["性能", "解释执行，慢一档", "编译成字节码，最快"]
+            ]
+          }
+        },
+        {
+          "callout": {
+            "kind": "info",
+            "title": "所以路线怎么选",
+            "text": "只改内容 → 软编码；要改**机制**（比如输入层、分辨率策略、新的编辑器工具）→ 才 fork。别为了改一个数值去 fork，那是纯亏。"
+          }
+        },
+        { "h": "从官方库出发的一个最小验证流程" },
+        {
+          "ol": [
+            "`git clone` 官方仓库，**先别改任何东西**",
+            "跑 `building/setup-unix.sh`（Windows 用 `setup-windows.bat`），确认库全装好",
+            "直接 `haxelib run lime build linux`（或 windows）编一次原版，确认「不改也能编译」",
+            "跑起来，按 F2 看控制台有没有红字",
+            "再动手改一个最小的地方，重新编，确认增量编译正常",
+            "最后才决定要不要开分支做 fork"
+          ]
+        },
+        {
+          "p": "第 3 步是最容易被跳过、也最容易坑人的一步：**如果原版都编不过，那一定不是你的问题**，先把环境摆平再谈改代码。"
         }
       ]
     }

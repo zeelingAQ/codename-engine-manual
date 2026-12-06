@@ -103,23 +103,29 @@
   bind('uiSimple', function () { applyUi('simple'); });
   bind('devToggle', function () { applyDev(!document.body.classList.contains('dev-mode')); });
 
-  /* 快捷键：7 = 开发者模式（标注：正在开发中） */
-  document.addEventListener('keydown', function (e) {
-    var t = e.target;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-    if (e.key === '7' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      e.preventDefault();
-      applyDev(!document.body.classList.contains('dev-mode'));
-    }
-  });
+  /* 开发者模式：不再提供面板开关与单键切换。
+     只保留隐藏入口——在正文里连按三次 7（见 app.js 的 dev-unlocked 彩蛋）。 */
 
   /* ---------------- 更新日志 ---------------- */
   var VERSIONS = [
     {
+      tag: 'v1.3',
+      date: '2026-12-06',
+      title: '对齐官方库：官方源码实读 + 历史归档',
+      latest: true,
+      items: [
+        '新增<b>第七部分 · 官方库实读（2026-12）</b>三节：源码包结构、脚本系统与谱面解析、构建环境与移动端现状',
+        '<b>历史归档</b>：当前这版已冻结到 <code>history/v2.1/</code>，旧链接仍然可用，页面顶部与页脚都有入口',
+        '<b>开发者模式已从设置面板移除</b>：不放开关、不写说明，只在正文连按三次 <b>7</b> 才会解锁',
+        '<b>白天模式修正</b>：左右两栏改为淡蓝色，右栏卡片与进度环同步调亮，不再出现白底黑卡',
+        '<b>正文与 TXT 同步重建</b>：<code>tools/build-txt.js</code> 重新生成纯文本版'
+      ]
+    },
+    {
       tag: 'v1.2',
       date: '2026-10-23',
       title: '界面与体验大更新',
-      latest: true,
+      latest: false,
       items: [
         '<b>因果线背景</b>：改成「丝线 + 星尘」，颜色变浅，<b>默认关闭</b>，可在 ⚙ 设置里打开</b>',
         '<b>白天 / 黑夜主题</b>：⚙ 设置一键切换，黑夜模式为护眼底色',

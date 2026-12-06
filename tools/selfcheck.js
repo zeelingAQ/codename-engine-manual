@@ -31,7 +31,7 @@ console.log('\n[1] 结构');
 const secs = [];
 parts.forEach((p, i) => p.sections.forEach((s) => { s.__part = i; secs.push(s); }));
 console.log(`  部分 ${parts.length} / 章节 ${secs.length}`);
-if (parts.length !== 6) fail('部分数量不是 6');
+if (parts.length < 6) fail('部分数量少于 6');
 const nums = secs.map((s) => s.num);
 const expect = secs.map((_, i) => String(i + 1).padStart(2, '0'));
 if (nums.join() !== expect.join()) {
@@ -142,7 +142,7 @@ ok(`文中引用图片 ${used.size} 张，全部存在`);
 
 // index.html 引用的本地文件
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const hrefs = [...html.matchAll(/(?:src|href)="(?!https?:|#)([^"]+)"/g)].map((m) => m[1]);
+const hrefs = [...html.matchAll(/(?:src|href)="(?!https?:|#)([^"]+)"/g)].map((m) => m[1].split('?')[0]);
 hrefs.forEach((h) => {
   if (!fs.existsSync(path.join(ROOT, h))) fail('index.html 引用了不存在的文件: ' + h);
 });

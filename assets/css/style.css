@@ -1290,12 +1290,25 @@ body::after {
 html[data-theme="light"]{
   --bg:#f3f1ec; --bg-2:#e9e6df;
   --text:#1a1c22; --text-dim:#54596b;
-  --line:rgba(22,25,35,.14);
-  --panel:#ffffff; --panel-2:#f7f5f0;
+  --text-2:#333a49; --dim:#6b7686; --dim-2:#8b95a6;
+  --line:#dde5ee; --line-2:#c8d5e3;
+  --panel:#ffffff; --panel-2:#f7f9fc;
 }
 html[data-theme="light"] body{ background:var(--bg); color:var(--text); }
 html[data-theme="light"] .topbar{ background:rgba(255,255,255,.86); border-bottom-color:rgba(0,0,0,.10); }
-html[data-theme="light"] .rail, html[data-theme="light"] .hud,
+html[data-theme="light"] .rail, html[data-theme="light"] .hud{
+  background:#e4f1fb; border-color:rgba(90,150,200,.30);
+}
+html[data-theme="light"] .hud__card{
+  background:linear-gradient(180deg,#ffffff,#f2f8fd);
+  border-color:rgba(90,150,200,.28);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset;
+}
+html[data-theme="light"] .hud__label{ color:#5b7d97; }
+html[data-theme="light"] .ring__txt strong{ color:#16324a; }
+html[data-theme="light"] .ring .track{ stroke:#d3e5f4; }
+html[data-theme="light"] .rail__item:hover{ background:rgba(90,150,200,.16); color:#16324a; }
+html[data-theme="light"] .rail__head{ color:#5b7d97; }
 html[data-theme="light"] .section, html[data-theme="light"] .changelog{
   background:rgba(255,255,255,.9); border-color:rgba(0,0,0,.10);
 }
@@ -1309,6 +1322,54 @@ html[data-theme="light"] .backupbar a{ border-bottom-color:rgba(0,0,0,.3); }
 html[data-theme="light"] .changelog__pick select{ background:#fff; color:#1a1c22; border-color:rgba(0,0,0,.15); }
 html[data-theme="light"] .seg button{ background:rgba(0,0,0,.04); border-color:rgba(0,0,0,.14); color:#3a3f4d; }
 html[data-theme="light"] .ver li{ color:#4a4f5f; }
+
+/* 白天模式：内容区的深色表面统一改浅，避免白底白字 */
+html[data-theme="light"] .hero h1 span{
+  background:linear-gradient(96deg,#1a1c22 8%, #8f2f6e 46%, #0b7f95 90%);
+  -webkit-background-clip:text; background-clip:text;
+}
+html[data-theme="light"] .hero__lead b,
+html[data-theme="light"] .hero__cell dd,
+html[data-theme="light"] .sec h3,
+html[data-theme="light"] .sec h4,
+html[data-theme="light"] .sec p strong,
+html[data-theme="light"] .sec li strong,
+html[data-theme="light"] tbody td:first-child,
+html[data-theme="light"] .ring__txt strong,
+html[data-theme="light"] .stat b,
+html[data-theme="light"] .hud__now,
+html[data-theme="light"] .footer__brand b{ color:#14283c; }
+html[data-theme="light"] .pullquote{ color:#2b3444; }
+html[data-theme="light"] .hero__cell,
+html[data-theme="light"] .kv__row{ background:#ffffff; }
+html[data-theme="light"] .chip{
+  background:#ffffff; border-color:rgba(22,25,35,.16); color:#2b3444;
+}
+html[data-theme="light"] .chip b{ color:#14283c; }
+html[data-theme="light"] .chip--live{ border-color:rgba(28,122,43,.45); color:#1c7a2b; }
+html[data-theme="light"] .callout{
+  background:linear-gradient(90deg, rgba(56,217,242,.10), transparent 55%), #ffffff;
+  border-color:#c8d5e3;
+}
+html[data-theme="light"] .callout--warn{ background:linear-gradient(90deg, rgba(255,79,97,.10), transparent 55%), #ffffff; }
+html[data-theme="light"] .callout--tip{ background:linear-gradient(90deg, rgba(87,239,95,.12), transparent 55%), #ffffff; }
+html[data-theme="light"] .callout--dev{ background:linear-gradient(90deg, rgba(255,212,71,.16), transparent 55%), #ffffff; }
+html[data-theme="light"] .callout--info{ background:linear-gradient(90deg, rgba(111,140,255,.10), transparent 55%), #ffffff; }
+html[data-theme="light"] kbd{
+  background:#ffffff; border-color:#c8d5e3; color:#14283c;
+}
+html[data-theme="light"] .toggle__sw{ background:#d5dde8; }
+html[data-theme="light"] .codeblock__title,
+html[data-theme="light"] .codeblock__lang{ color:#9aa8bb; }
+html[data-theme="light"] tbody tr:hover td{ background:rgba(56,217,242,.06); }
+html[data-theme="light"] thead th{ background:#eaf3fb; color:#16324a; }
+html[data-theme="light"] tbody td{ border-bottom-color:rgba(22,25,35,.10); }
+html[data-theme="light"] .tablewrap{ border-color:#dde5ee; }
+html[data-theme="light"] .sec code:not(pre code):not(.xmlrow__code){
+  background:#eef4fa; border-color:#d3e2ef; color:#14375a;
+}
+html[data-theme="light"] .rail__item.is-active,
+html[data-theme="light"] .rail__item.is-active:hover{ color:#0f2b42; }
 
 /* ---- 缩放：整体字号 ---- */
 :root{ --zoom:1; }

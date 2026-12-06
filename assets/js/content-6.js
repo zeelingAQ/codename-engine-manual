@@ -4777,10 +4777,10 @@
         { "h": "当前实测到的版本组合（2026-12-06）" },
         {
           "kv": [
-            ["lime", "**8.3.2**（cne-lime）"],
-            ["openfl", "**9.5.2**（cne-openfl）"],
-            ["flixel", "**6.2.1**（cne-flixel）"],
-            ["hxcpp", "**4.3.2**（cne-hxcpp）"],
+            ["lime", "**8.3.1**（cne-lime，`cne` 分支）— 上游 8.4.0"],
+            ["openfl", "**9.5.2**（cne-openfl，`cne` 分支）"],
+            ["flixel", "**6.1.2**（cne-flixel，`cne` 分支）— 上游 6.2.1"],
+            ["hxcpp", "**4.3.0**（cne-hxcpp，默认分支）"],
             ["Haxe", "**4.3.7**"]
           ]
         },
@@ -4862,6 +4862,169 @@
         }
       ]
     }
+,
+    {
+      "id": "dependency-layer",
+      "num": "54",
+      "title": "依赖层：源码之外的那半棵树",
+      "en": "DEPENDENCIES / BEYOND SOURCE",
+      "tags": ["依赖", "Haxe", "flixel", "openfl", "lime", "hxcpp", "2026-12-06"],
+      "simple": [
+        { "p": "前面几节读的都是 **CNE 自己写的代码**。但真跑起来报错时，栈里一半的名字不是它的——`flixel.`、`openfl.`、`lime.`、`cpp.`、`haxe.` 全是别人写的库。**只读 CNE 源码，看不懂这些错。**" },
+        { "p": "从下往上，一共六层。判断问题归谁，看报错里出现哪个前缀就够了。" },
+        {
+          "table": {
+            "head": ["层", "它管什么", "报错长这样"],
+            "rows": [
+              ["`haxe` 标准库（`std/`）", "语言自带：`Json` `Xml` `Path` `File` `Timer` `Thread`", "`std/...` 里的行号，或 `haxe.xml.Access` 这类类名"],
+              ["`hxcpp`", "把 Haxe 编成 C++ 的编译器 + 运行时（GC、线程、NDLL）", "`Segmentation fault`、`cpp.vm.Gc`、C++ 编译器的红字"],
+              ["`lime`", "最底层：开窗、输入设备、音频输出、文件系统、剪贴板", "`lime.app.Window`，栈帧里 `lime.` 开头"],
+              ["`openfl`", "Flash API 的实现：显示列表、`BitmapData`、事件、资源库", "`openfl.display.*`、`BitmapData`"],
+              ["`flixel`", "游戏框架：`FlxState` `FlxSprite` `FlxSound` `FlxTween` 输入", "`flixel.` 开头，最常见"],
+              ["Codename Engine", "它自己那层：状态机、谱面、编辑器、脚本", "`funkin.` 开头"]
+            ]
+          }
+        },
+        {
+          "callout": {
+            "kind": "tip",
+            "title": "先认前缀，再怀疑引擎",
+            "text": "栈里出现 `flixel.*` 时，十有八九不是 CNE 写错了，而是它用了一个**只有 fork 才有**的行为，或者你手上的库版本对不上。先去那一层看，别在 `funkin/` 里翻半天。"
+          }
+        },
+        { "p": "更要紧的是：这棵树里有**四层被换成了 CNE 自己的 fork**——`hxcpp`、`openfl`、`lime`、`flixel`，再加上 `hscript-improved`、`hxvlc`、`foxlite`。它们和上游不是同一个东西，**照上游文档写代码会踩空**。" }
+      ],
+      "core": [
+        { "h": "引用量：CNE 有多依赖下面几层" },
+        { "p": "对官方 main（`639eeed`，2026-12-04）的 `source/` 全量统计 `import` 条数，2026-12-06 实测：" },
+        {
+          "table": {
+            "head": ["命名空间", "import 条数", "最常出现的类"],
+            "rows": [
+              ["`flixel.`", "470", "`FlxColor` 59 / `FlxPoint` 55 / `FlxTween` 24 / `FlxSound` 20 / `FlxState` 15"],
+              ["`haxe.`", "166", "`xml.Access` 41 / `io.Path` 31 / `macro.Expr` 13 / `Json` 10 / `crypto.Sha256`"],
+              ["`openfl.`", "161", "`display.BitmapData` 19 / `Lib` 14 / `geom.Rectangle` 10 / `utils.AssetLibrary` 6"],
+              ["`sys.`", "43", "`FileSystem` 17 / `io.File` 11 / `thread.Thread` 4 / `thread.Mutex` 3"],
+              ["`lime.`", "82", "`tools.imgui.*` 21 / `graphics.Image` 8 / `app.Application` 6 / `text.Font` 5"],
+              ["`hscript`", "16", "脚本解释器：`Script` `HScript` `MultiThreadedScript` `ConsoleHscript`"],
+              ["`cpp.`", "5", "`vm.Gc` / `NativeMath` / `NativeProcess` / `Float64`"]
+            ]
+          }
+        },
+        {
+          "callout": {
+            "kind": "info",
+            "title": "这组数字说明什么",
+            "text": "470 条 `flixel` + 161 条 `openfl` + 82 条 `lime`，等于说 **CNE 是长在 flixel 上的一层应用**，不是独立引擎。所以「改一个 flixel 的行为」往往比「改 CNE」更省事——前提是你知道改的是 fork。"
+          }
+        },
+        { "h": "换掉的那几层，各改了什么" },
+        { "p": "下面每一条都能在对应 fork 的提交记录里查到，不是猜的。" },
+        {
+          "table": {
+            "head": ["库", "分支", "fork 里实际存在的改动"],
+            "rows": [
+              ["`cne-lime`", "`cne`", "新增 `src/lime/tools/imgui/`（**上游 lime 没有这个包**）；CNE 的 F2 控制台与检查器全靠它"],
+              ["`cne-flixel`", "`cne`", "`constructStateBeforeSwitch` 对 CNE 置 true；`FlxSound` / `BitmapFrontEnd` 补回已废弃变量；Hi-Res 滚轮与其值；着色器 `discard`、`FlxGraphicsShader.map()` 修复"],
+              ["`cne-openfl`", "`cne`", "`SoundChannel` 补 CNE 用的废弃变量；`import` 向后兼容；事件字段改只读（给 HScript 用）；`BitmapData.toReadable` 修复"],
+              ["`hscript-improved`", "`codename-dev`", "`switch` 守卫的变量泄漏；`eswitch` 还原局部变量时破坏栈；Neko 目标修复"],
+              ["`cne-hxcpp`", "默认", "编译链与运行时，CNE 按它的分支直接拉，不看版本号"],
+              ["`cne-hxvlc` / `cne-hxdiscord_rpc`", "默认 / `old`", "过场视频解码、Discord 状态（旧接口）"],
+              ["`cne-foxlite`", "默认", "3D 后端，只有开 `THREE_D_SUPPORT` 才编进来"]
+            ]
+          }
+        },
+        { "h": "三类报错怎么定位" },
+        {
+          "table": {
+            "head": ["现象", "归谁", "去哪儿看"],
+            "rows": [
+              ["`Type not found : lime.tools.imgui.ImGui`", "装的是上游 `lime`，不是 `cne-lime`", "`.haxelib/lime/` 下有没有 `src/lime/tools/imgui/`"],
+              ["`Invalid field ...` / 某个 `Flx*` 方法不存在", "flixel 版本对不上（上游 6.2.1 vs fork 6.1.2）", "`cne-flixel` 对应分支的类文件"],
+              ["`Segmentation fault`、没有 Haxe 栈的崩溃", "hxcpp 或某个 NDLL", "`export/*/obj/` 下的 C++ 编译日志、`cpp.vm.Gc` 的调用点"],
+              ["`std/...` 里报错、`Access` 解析炸", "Haxe 版本不符（要 4.3.7）", "`haxe/std/` 对应文件，先比版本再改代码"],
+              ["脚本里的怪错误、`switch` 后变量错乱", "`hscript-improved` 的 `codename-dev` 分支", "`hscript` 包，别去翻 `backend/scripting/Script.hx`"]
+            ]
+          }
+        },
+        { "h": "本机怎么拿到这些源码" },
+        {
+          "code": {
+            "lang": "bash",
+            "title": "查库位置 / 单独拉一份",
+            "src": "haxelib path flixel        # 打印这个库真实在哪\nls .haxelib/               # 项目自带的本地库仓库，setup 装的就这里（不是全局）\n\n# 想看某个 fork 的源码，直接 clone 对应分支\ngit clone -b cne https://github.com/CodenameCrew/cne-flixel\ngit clone -b cne https://github.com/CodenameCrew/cne-lime\ngit clone -b codename-dev https://github.com/CodenameCrew/hscript-improved"
+          }
+        },
+        { "p": "`haxelib` 的默认安装位置是全局的 `~/.haxelib`，但 CNE 的 `setup` 会在**项目根目录**建一个 `.haxelib/` 当本地仓库，`libs.xml` 里的库都装在那里——所以换台机器克隆仓库后要重跑 `setup`，库不会跟着 git 走。" },
+        {
+          "callout": {
+            "kind": "warn",
+            "title": "别就地改 .haxelib",
+            "text": "`setup` 会按 `libs.xml` 的 sha 校验，文件一变就整批重装，你手改的内容会被覆盖。要改库，就去 fork 一个分支，改完把地址写进 `libs.xml`。"
+          }
+        }
+      ],
+      "deep": [
+        { "h": "案例：imgui 为什么非得住进 lime" },
+        { "p": "CNE 有 **6 个文件**直接 `import lime.tools.imgui.*`：`system/Main.hx`、`system/console/ConsoleUI.hx`、`console/inspector/` 下的 `ConsoleInspector`、`InspectorGizmo`、`InspectorGizmo3D`、`InspectorObjectProperties`。" },
+        {
+          "code": {
+            "lang": "haxe",
+            "title": "source/funkin/backend/system/console/ConsoleUI.hx（节选）",
+            "src": "import lime.tools.imgui.ImGui;\nimport lime.tools.imgui.ImGuiFlags;\nimport lime.tools.imgui.ImGuiPtr;\nimport lime.tools.imgui.ImGuiTypes;\n\n// 走的是 lime 的 C++ 绑定，不是 Haxe 画的 UI\nImGui.begin('console');\nImGui.text('FPS: ' + Main.fpsVar.currentFPS);\nImGui.end();"
+          }
+        },
+        { "p": "上游 `openfl/lime` 仓库里 `src/lime/tools/` 下没有 `imgui` 目录——这个包**只存在于 `cne-lime` 的 `cne` 分支**。所以「官方 lime + 官方 flixel」拼不出 CNE：不是版本旧，是这个类根本不存在，编译期就 `Type not found`。" },
+        {
+          "callout": {
+            "kind": "info",
+            "title": "这条能用来自查",
+            "text": "编译报 `lime.tools.imgui` 找不到，就说明依赖没按 `libs.xml` 装（比如你自己 `haxelib install lime` 装了原版）。这时候别改代码，先重跑 `setup`。"
+          }
+        },
+        { "h": "自己量 fork 和上游差多少" },
+        {
+          "code": {
+            "lang": "bash",
+            "title": "给 fork 挂上游，看差异",
+            "src": "cd cne-flixel\ngit remote add upstream https://github.com/HaxeFlixel/flixel\ngit fetch --depth 200 upstream\n\ngit log --oneline upstream/dev..HEAD | wc -l   # CNE 比上游多几个提交\ngit diff --stat upstream/dev...HEAD | tail -3   # 改了多少文件多少行"
+          }
+        },
+        { "p": "看提交标题基本就能判断「这个补丁我要不要跟着合」。比如 `Set constructStateBeforeSwitch to true for CNE` 这种，是 CNE 依赖的行为差异，跟着合；`Optimize Empty Color Transforms` 这种是纯性能优化，可以放着。" },
+        { "h": "版本字段不能照抄" },
+        {
+          "table": {
+            "head": ["库", "上游 `haxelib.json`", "CNE fork 同分支上的字段"],
+            "rows": [
+              ["`flixel`", "6.2.1", "**6.1.2**（`cne` 分支，最后提交 2026-12-01）"],
+              ["`lime`", "8.4.0", "**8.3.1**（`cne` 分支）"],
+              ["`openfl`", "9.5.2", "9.5.2（`cne` 分支，最后提交 2026-11-29）"],
+              ["`hxcpp`", "4.3.0", "4.3.0（默认分支，最后提交 2026-11-29）"],
+              ["`hscript-improved`", "—", "2.4.0（`codename-dev`，最后提交 2026-12-05）"]
+            ]
+          }
+        },
+        { "p": "fork **不追版本号**：`cne-flixel` 的 6.1.2 是从上游 6.1 时代分出去的，之后一直往里打补丁却没升字段。所以判断新旧别看版本号，看**提交日期**；判断有没有某个上游特性，去看那个类文件在不在。" },
+        { "h": "haxe 标准库会在哪几处撞上" },
+        {
+          "kv": [
+            ["`std/haxe/xml/Access.hx`", "CNE 有 **41 处** `haxe.xml.Access`——谱面、XML 皮肤、`libs.xml` 全走它；解析报错的行号会指向这里"],
+            ["`std/sys/io/File.hx` / `std/sys/FileSystem.hx`", "存档、mods 扫描、日志写入；`#if sys` 之外的目标（Web）没有这两个，所以那部分代码在网页版直接不编"],
+            ["`std/haxe/crypto/Sha256.hx`", "`Setup.hx` 用它算 `libs.xml` 的 sha，决定要不要重装依赖"],
+            ["`std/cpp/vm/Gc.hx`", "hxcpp 的 GC；`backend/utils/MemoryUtil.hx` 直接调它做手动回收"],
+            ["`std/haxe/macro/*`", "构建期宏；`Controls` 那套按键定义就是宏生成的，改它要重编"]
+          ]
+        },
+        {
+          "callout": {
+            "kind": "dev",
+            "title": "给做 sub engine 的人",
+            "text": "依赖 fork 越薄越好。能写进 mod 脚本的，别改库；必须改库的，一个补丁一个分支，并在 README 里写清「基于哪个 fork 的哪个 commit」。不然半年后你自己都说不清线上那版到底是什么。"
+          }
+        }
+      ]
+    }
+
   ]
 });
 })();

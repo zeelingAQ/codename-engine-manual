@@ -109,6 +109,7 @@
 　　51　官方库实读：仓库、包与关键文件（OFFICIAL REPO / STRUCTURE）
 　　52　官方库实读：脚本系统、谱面解析与资源库（OFFICIAL REPO / SCRIPTING & CHARTS）
 　　53　官方库实读：构建环境与移动端现状（OFFICIAL REPO / BUILD & MOBILE）
+　　54　依赖层：源码之外的那半棵树（DEPENDENCIES / BEYOND SOURCE）
 
 
 
@@ -11943,13 +11944,13 @@
   ──────────────────────────────────
 
       ▸ lime
-          8.3.2（cne-lime）
+          8.3.1（cne-lime，cne 分支）— 上游 8.4.0
       ▸ openfl
-          9.5.2（cne-openfl）
+          9.5.2（cne-openfl，cne 分支）
       ▸ flixel
-          6.2.1（cne-flixel）
+          6.1.2（cne-flixel，cne 分支）— 上游 6.2.1
       ▸ hxcpp
-          4.3.2（cne-hxcpp）
+          4.3.0（cne-hxcpp，默认分支）
       ▸ Haxe
           4.3.7
 
@@ -12027,6 +12028,182 @@
 
     第 3 步是最容易被跳过、也最容易坑人的一步：如果原版都编不过，那一定不是你
     的问题，先把环境摆平再谈改代码。
+
+
+────────────────────────────────────────────────────────────────────────
+　第 54 节　依赖层：源码之外的那半棵树
+　DEPENDENCIES / BEYOND SOURCE
+────────────────────────────────────────────────────────────────────────
+
+　关键词：依赖、Haxe、flixel、openfl、lime、hxcpp、2026-12-06
+
+
+  ■ 引用量：CNE 有多依赖下面几层
+  ────────────────────────────
+
+    对官方 main（639eeed，2026-12-04）的 source/ 全量统计 import 条数，
+    2026-12-06 实测：
+
+    ［命名空间 ｜ import 条数 ｜ 最常出现的类］
+      · flixel. ｜ 470 ｜ FlxColor 59 / FlxPoint 55 / FlxTween 24 / FlxSound 20
+        / FlxState 15
+      · haxe. ｜ 166 ｜ xml.Access 41 / io.Path 31 / macro.Expr 13 / Json 10 /
+        crypto.Sha256
+      · openfl. ｜ 161 ｜ display.BitmapData 19 / Lib 14 / geom.Rectangle 10 /
+        utils.AssetLibrary 6
+      · sys. ｜ 43 ｜ FileSystem 17 / io.File 11 / thread.Thread 4 /
+        thread.Mutex 3
+      · lime. ｜ 82 ｜ tools.imgui.* 21 / graphics.Image 8 / app.Application 6 /
+        text.Font 5
+      · hscript ｜ 16 ｜ 脚本解释器：Script HScript MultiThreadedScript
+        ConsoleHscript
+      · cpp. ｜ 5 ｜ vm.Gc / NativeMath / NativeProcess / Float64
+
+    【说明：这组数字说明什么】
+      470 条 flixel + 161 条 openfl + 82 条 lime，等于说 CNE 是长在 flixel 上的
+      一层应用，不是独立引擎。所以「改一个 flixel 的行为」往往比「改 CNE」更省事
+      ——前提是你知道改的是 fork。
+
+
+  ■ 换掉的那几层，各改了什么
+  ────────────────────────
+
+    下面每一条都能在对应 fork 的提交记录里查到，不是猜的。
+
+    ［库 ｜ 分支 ｜ fork 里实际存在的改动］
+      · cne-lime ｜ cne ｜ 新增 src/lime/tools/imgui/（上游 lime 没有这个包）；
+        CNE 的 F2 控制台与检查器全靠它
+      · cne-flixel ｜ cne ｜ constructStateBeforeSwitch 对 CNE 置 true；FlxSound
+        / BitmapFrontEnd 补回已废弃变量；Hi-Res 滚轮与其值；着色器 discard、
+        FlxGraphicsShader.map() 修复
+      · cne-openfl ｜ cne ｜ SoundChannel 补 CNE 用的废弃变量；import 向后兼容；
+        事件字段改只读（给 HScript 用）；BitmapData.toReadable 修复
+      · hscript-improved ｜ codename-dev ｜ switch 守卫的变量泄漏；eswitch 还原
+        局部变量时破坏栈；Neko 目标修复
+      · cne-hxcpp ｜ 默认 ｜ 编译链与运行时，CNE 按它的分支直接拉，不看版本号
+      · cne-hxvlc / cne-hxdiscord_rpc ｜ 默认 / old ｜ 过场视频解码、Discord 状
+        态（旧接口）
+      · cne-foxlite ｜ 默认 ｜ 3D 后端，只有开 THREE_D_SUPPORT 才编进来
+
+
+  ■ 三类报错怎么定位
+  ────────────────
+
+    ［现象 ｜ 归谁 ｜ 去哪儿看］
+      · Type not found : lime.tools.imgui.ImGui ｜ 装的是上游 lime，不是
+        cne-lime ｜ .haxelib/lime/ 下有没有 src/lime/tools/imgui/
+      · Invalid field ... / 某个 Flx* 方法不存在 ｜ flixel 版本对不上（上游
+        6.2.1 vs fork 6.1.2） ｜ cne-flixel 对应分支的类文件
+      · Segmentation fault、没有 Haxe 栈的崩溃 ｜ hxcpp 或某个 NDLL ｜
+        export/*/obj/ 下的 C++ 编译日志、cpp.vm.Gc 的调用点
+      · std/... 里报错、Access 解析炸 ｜ Haxe 版本不符（要 4.3.7） ｜ haxe/std/
+        对应文件，先比版本再改代码
+      · 脚本里的怪错误、switch 后变量错乱 ｜ hscript-improved 的 codename-dev 分
+        支 ｜ hscript 包，别去翻 backend/scripting/Script.hx
+
+
+  ■ 本机怎么拿到这些源码
+  ────────────────────
+
+  ┌─ 代码：查库位置 / 单独拉一份 ［bash］
+  │ haxelib path flixel        # 打印这个库真实在哪
+  │ ls .haxelib/               # 项目自带的本地库仓库，setup 装的就这里（不是全局）
+  │ 
+  │ # 想看某个 fork 的源码，直接 clone 对应分支
+  │ git clone -b cne https://github.com/CodenameCrew/cne-flixel
+  │ git clone -b cne https://github.com/CodenameCrew/cne-lime
+  │ git clone -b codename-dev https://github.com/CodenameCrew/hscript-improved
+  └─ 代码结束
+
+    haxelib 的默认安装位置是全局的 ~/.haxelib，但 CNE 的 setup 会在项目根目录
+    建一个 .haxelib/ 当本地仓库，libs.xml 里的库都装在那里——所以换台机器克隆仓
+    库后要重跑 setup，库不会跟着 git 走。
+
+    【注意：别就地改 .haxelib】
+      setup 会按 libs.xml 的 sha 校验，文件一变就整批重装，你手改的内容会被覆盖。
+      要改库，就去 fork 一个分支，改完把地址写进 libs.xml。
+
+
+  ■ 案例：imgui 为什么非得住进 lime
+  ───────────────────────────────
+
+    CNE 有 6 个文件直接 import lime.tools.imgui.*：system/Main.hx、
+    system/console/ConsoleUI.hx、console/inspector/ 下的 ConsoleInspector、
+    InspectorGizmo、InspectorGizmo3D、InspectorObjectProperties。
+
+  ┌─ 代码：source/funkin/backend/system/console/ConsoleUI.hx（节选） ［haxe］
+  │ import lime.tools.imgui.ImGui;
+  │ import lime.tools.imgui.ImGuiFlags;
+  │ import lime.tools.imgui.ImGuiPtr;
+  │ import lime.tools.imgui.ImGuiTypes;
+  │ 
+  │ // 走的是 lime 的 C++ 绑定，不是 Haxe 画的 UI
+  │ ImGui.begin('console');
+  │ ImGui.text('FPS: ' + Main.fpsVar.currentFPS);
+  │ ImGui.end();
+  └─ 代码结束
+
+    上游 openfl/lime 仓库里 src/lime/tools/ 下没有 imgui 目录——这个包只存在于
+    cne-lime 的 cne 分支。所以「官方 lime + 官方 flixel」拼不出 CNE：不是版本
+    旧，是这个类根本不存在，编译期就 Type not found。
+
+    【说明：这条能用来自查】
+      编译报 lime.tools.imgui 找不到，就说明依赖没按 libs.xml 装（比如你自己
+      haxelib install lime 装了原版）。这时候别改代码，先重跑 setup。
+
+
+  ■ 自己量 fork 和上游差多少
+  ────────────────────────
+
+  ┌─ 代码：给 fork 挂上游，看差异 ［bash］
+  │ cd cne-flixel
+  │ git remote add upstream https://github.com/HaxeFlixel/flixel
+  │ git fetch --depth 200 upstream
+  │ 
+  │ git log --oneline upstream/dev..HEAD | wc -l   # CNE 比上游多几个提交
+  │ git diff --stat upstream/dev...HEAD | tail -3   # 改了多少文件多少行
+  └─ 代码结束
+
+    看提交标题基本就能判断「这个补丁我要不要跟着合」。比如 Set
+    constructStateBeforeSwitch to true for CNE 这种，是 CNE 依赖的行为差异，跟
+    着合；Optimize Empty Color Transforms 这种是纯性能优化，可以放着。
+
+
+  ■ 版本字段不能照抄
+  ────────────────
+
+    ［库 ｜ 上游 haxelib.json ｜ CNE fork 同分支上的字段］
+      · flixel ｜ 6.2.1 ｜ 6.1.2（cne 分支，最后提交 2026-12-01）
+      · lime ｜ 8.4.0 ｜ 8.3.1（cne 分支）
+      · openfl ｜ 9.5.2 ｜ 9.5.2（cne 分支，最后提交 2026-11-29）
+      · hxcpp ｜ 4.3.0 ｜ 4.3.0（默认分支，最后提交 2026-11-29）
+      · hscript-improved ｜ — ｜ 2.4.0（codename-dev，最后提交 2026-12-05）
+
+    fork 不追版本号：cne-flixel 的 6.1.2 是从上游 6.1 时代分出去的，之后一直往
+    里打补丁却没升字段。所以判断新旧别看版本号，看提交日期；判断有没有某个上游
+    特性，去看那个类文件在不在。
+
+
+  ■ haxe 标准库会在哪几处撞上
+  ─────────────────────────
+
+      ▸ std/haxe/xml/Access.hx
+          CNE 有 41 处 haxe.xml.Access——谱面、XML 皮肤、libs.xml 全走它；解析报错的
+          行号会指向这里
+      ▸ std/sys/io/File.hx / std/sys/FileSystem.hx
+          存档、mods 扫描、日志写入；#if sys 之外的目标（Web）没有这两个，所以那部分
+          代码在网页版直接不编
+      ▸ std/haxe/crypto/Sha256.hx
+          Setup.hx 用它算 libs.xml 的 sha，决定要不要重装依赖
+      ▸ std/cpp/vm/Gc.hx
+          hxcpp 的 GC；backend/utils/MemoryUtil.hx 直接调它做手动回收
+      ▸ std/haxe/macro/*
+          构建期宏；Controls 那套按键定义就是宏生成的，改它要重编
+
+    【开发提示：给做 sub engine 的人】
+      依赖 fork 越薄越好。能写进 mod 脚本的，别改库；必须改库的，一个补丁一个分
+      支，并在 README 里写清「基于哪个 fork 的哪个 commit」。不然半年后你自己都
+      说不清线上那版到底是什么。
 
 
 ════════════════════════════════════════════════════════════════════════

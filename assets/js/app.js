@@ -589,6 +589,7 @@
       + '<div class="hud__card">'
       + '<div class="hud__label"><span>ENGINE</span><b>#1392</b></div>'
       + '<div class="stat"><span>版本</span><b>1.1.0</b></div>'
+      + '<div class="stat"><span>测试版</span><b>1.1.0-rc4</b></div>'
       + '<div class="stat"><span>Mod API</span><b>v3</b></div>'
       + '<div class="stat"><span>3D 后端</span><b>foxlite</b></div>'
       + '<div style="margin-top:10px"><a class="btn btn--primary" style="padding:9px;font-size:12.5px" href="https://codename-engine.com/wiki/" target="_blank" rel="noopener noreferrer">官方 Wiki ↗</a></div>'

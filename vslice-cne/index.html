@@ -307,13 +307,14 @@ follow = 两者的平均（只统计 exists &amp;&amp; visible 的角色）</cod
         <thead><tr><th>类别</th><th>符号</th></tr></thead>
         <tbody>
           <tr><td>Haxe 标准库</td><td><code>Std</code> <code>Math</code> <code>StringTools</code> <code>Reflect</code> <code>Json</code> <code>Type</code> <code>Date</code></td></tr>
-          <tr><td>Flixel</td><td><code>FlxG</code> <code>FlxSprite</code> <code>FlxTween</code> <code>FlxEase</code> <code>FlxColor</code> <code>FlxPoint</code> <code>FlxTimer</code></td></tr>
+          <tr><td>Flixel</td><td><code>FlxG</code> <code>FlxSprite</code> <code>FlxTween</code> <code>FlxEase</code> <code>FlxPoint</code> <code>FlxTimer</code></td></tr>
           <tr><td>游戏</td><td><code>Conductor</code> <code>PlayState</code> <code>stage</code> <code>game</code></td></tr>
           <tr><td>角色</td><td><code>dad</code> <code>opponent</code>（同一个）<code>boyfriend</code> <code>girlfriend</code></td></tr>
           <tr><td>时钟</td><td><code>curStep</code> <code>curBeat</code> <code>elapsed</code></td></tr>
         </tbody>
       </table>
-      <p><code>game</code> 是 V-Slice 的 <code>PlayState</code> 实例，<strong>字段名跟 CNE 不完全一样</strong>。脚本里写 CNE 专有的字段（比如 <code>game.modchartSprites</code>）会抛错，宿主捕获后<strong>停用这条脚本</strong>，不会崩游戏，但后半段逻辑全部消失。</p>
+      <p><strong><code>FlxColor</code> 不在注入表里</strong>——它是 abstract，hscript 里不能当值用（编译期直接报 <code>Cannot use abstract as value</code>）。颜色一律写 <code>0xAARRGGBB</code> 整数。</p>
+<p><code>game</code> 是 V-Slice 的 <code>PlayState</code> 实例，<strong>字段名跟 CNE 不完全一样</strong>。脚本里写 CNE 专有的字段（比如 <code>game.modchartSprites</code>）会抛错，宿主捕获后<strong>停用这条脚本</strong>，不会崩游戏，但后半段逻辑全部消失。</p>
 
       <h3>回调</h3>
       <table>

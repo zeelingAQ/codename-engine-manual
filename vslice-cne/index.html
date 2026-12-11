@@ -351,12 +351,12 @@ follow = 两者的平均（只统计 exists &amp;&amp; visible 的角色）</cod
           <tr><td><code>name</code></td><td>动画名（<code>idle</code> / <code>singLEFT</code> …）</td><td>必填，空的跳过</td></tr>
           <tr><td><code>anim</code></td><td><code>prefix</code>（图集帧标签）</td><td>缺省等于 <code>name</code></td></tr>
           <tr><td><code>x</code> / <code>y</code></td><td><code>offsets</code></td><td>0,0</td></tr>
-          <tr><td><code>loop</code></td><td><code>looped</code></td><td><code>idle</code> 和 <code>dance</code> 无条件为 true</td></tr>
+          <tr><td><code>loop</code></td><td><code>looped</code></td><td>只有写 <code>loop="true"</code> 才循环，其余一律 false（与 CNE 一致）</td></tr>
           <tr><td><code>fps</code></td><td><code>frameRate</code></td><td>24</td></tr>
           <tr><td><code>flipX</code> / <code>flipY</code></td><td>同名字段</td><td>false</td></tr>
         </tbody>
       </table>
-      <p>为什么 <code>idle</code>/<code>dance</code> 强制循环：CNE 是在 <code>playAnim()</code> 的时候才决定循不循环，XML 里通常根本不写 <code>loop</code>。不补这个默认值，角色会唱完一次就定住。</p>
+      <p><code>loop</code> 刻意不补默认值。CNE 的 <code>Character.dance()</code> 只在<strong>同时</strong>存在 <code>danceLeft</code> 和 <code>danceRight</code> 时左右交替，否则就是每隔 <code>interval</code> 拍<strong>重播一次 <code>idle</code></strong>——也就是说 CNE 的待机动作本来就是「播一遍 + 每拍重播」，不是循环播放。单独一条 <code>dance</code> 在 CNE 里永远不会被 <code>playAnim</code> 调用，属于死数据，照抄即可，<strong>不要</strong>自动拆成 <code>danceLeft</code>/<code>danceRight</code>，否则会播出 CNE 里看不到的动作。</p>
       <p>一个 <code>&lt;anim&gt;</code> 都没有 → 整份 XML 判失败。起始动画取 <code>idle</code>，没有 <code>idle</code> 就取第一条。</p>
     </section>
 

@@ -112,7 +112,7 @@ footer a{color:var(--text-2)}
       <li><a href="#script">舞台脚本 API</a></li>
       <li><a href="#state">状态重定向 API</a></li>
       <li><a href="#switch">总开关</a></li>
-      <li><a href="#events">事件层现状</a></li>
+      <li><a href="#events">事件映射（CNE → V-Slice）</a></li>
       <li><a href="#errors">排错表</a></li>
       <li><a href="#limits">硬限制清单</a></li>
     </ol>
@@ -123,7 +123,7 @@ footer a{color:var(--text-2)}
       <div class="kicker">CODENAME ON V-SLICE</div>
       <h1>融合层 API 手册</h1>
       <p>把 CNE 的资源直接喂给官方 0.8.7，不改 CNE 源码、不并双引擎。这一册只讲**接口**：字段叫什么、放哪、回调怎么签名、什么情况下会被静默忽略。</p>
-      <div class="meta"><span>cne/ · 10 个文件</span><span>patches 0001–0013</span><span>data/cne 目录</span><span>2026-12</span></div>
+      <div class="meta"><span>cne/ · 11 个文件</span><span>patches 0001–0013</span><span>data/cne 目录</span><span>2026-12</span></div>
     </div>
 
     <section class="doc" id="what">
@@ -517,22 +517,67 @@ function onBeatHit(beat) {
     </section>
 
     <section class="doc" id="events">
-      <h2><span class="num">10</span>事件层现状</h2>
-      <p><code>CneCompatModule</code>（<code>MODULE_ID = "CNE_COMPAT"</code>，优先级 900）已经按 V-Slice 的 Module 身份挂在引擎里，钩了这些事件：</p>
+      <h2><span class="num">10</span>事件映射（CNE → V-Slice）</h2>
+      <p>CNE 的事件是「名字 + 位置参数数组」（<code>{name, time, params}</code>），V-Slice 的是「名字 + 具名对象」（<code>{t, e, v}</code>）。<code>CneEvents</code> 只做换名换形，不新造事件播放器——转换结果直接塞进 <code>SongChartData.events</code>，由引擎自带的 <code>SongEventRegistry</code> 派发。所以事件能和原版事件共存、能被谱面编辑器识别。</p>
+      <p>参数下标一律按 CNE <code>EventsData.hx</code> 的 <code>defaultEventsParams</code> 声明顺序取。CNE 保存时会把尾部默认值裁掉，转换器对短数组按下标兜默认值，因此 <code>[0,true,32,"expo","Out"]</code> 与 <code>[0,true,32,"expo","Out",0,0]</code> 等价。</p>
       <table>
-        <thead><tr><th>V-Slice 事件</th><th>转发到</th></tr></thead>
+        <thead><tr><th>CNE 事件</th><th>V-Slice 事件</th><th>字段对应</th></tr></thead>
         <tbody>
-          <tr><td><code>onSongStart</code></td><td><code>context.songStart()</code></td></tr>
-          <tr><td><code>onSongEvent</code></td><td><code>CneLegacyEvents.apply(kind, value, context)</code></td></tr>
-          <tr><td><code>onBeatHit</code></td><td>舞台道具的 <code>onbeat</code> 节点按 <code>interval</code>/<code>offset</code> 派发</td></tr>
-          <tr><td><code>onNoteHit</code> / <code>onNoteMiss</code> / <code>onNoteHoldDrop</code></td><td><code>context.noteHook()</code></td></tr>
-          <tr><td><code>onPause</code> / <code>onResume</code> / <code>onGameOver</code> / <code>onSubStateOpenEnd</code></td><td><code>context.noteHook()</code></td></tr>
+          <tr>
+            <td><code>Camera Zoom</code></td>
+            <td><code>ZoomCamera</code></td>
+            <td><code>[1] zoom</code>、<code>[3] duration</code>（steps 单位一致，都是 1/4 拍）、<code>[4] ease</code>、<code>[5] easeDir</code>、<code>[6] mode</code> 原样透传</td>
+          </tr>
+          <tr>
+            <td><code>Camera Movement</code></td>
+            <td><code>FocusCamera</code></td>
+            <td><code>char</code> 由 <code>[0] strumLine</code> 换算（0→dad=1，1→bf=0，2→gf=2），<code>[2] duration</code>、<code>[5][6] OffsetX/Y</code></td>
+          </tr>
+          <tr>
+            <td><code>Camera Position</code></td>
+            <td><code>FocusCamera</code></td>
+            <td>不偏移时 <code>char=-1</code> + <code>[0][1]</code> 绝对坐标；<code>[6] IsOffset</code> 为真时以「上一次 Camera Movement 的目标」为参照，<code>[0][1]</code> 当偏移量</td>
+          </tr>
+          <tr>
+            <td><code>Camera Modulo Change</code></td>
+            <td><code>SetCameraBop</code></td>
+            <td><code>[0] interval</code> 换算成拍数当 <code>rate</code>（MEASURE ×4、STEP ×0.25）、<code>[1] strength</code>→<code>intensity</code>、<code>[3] offset</code>→<code>offset</code></td>
+          </tr>
+          <tr>
+            <td><code>Scroll Speed Change</code></td>
+            <td><code>ScrollSpeed</code></td>
+            <td><code>[5] Multiplicative</code> 为真时转成累计倍率 + <code>absolute:false</code>（运行时再乘难度基准速度）；为假时 <code>absolute:true</code> 直接给绝对值</td>
+          </tr>
+          <tr>
+            <td><code>Play Animation</code></td>
+            <td><code>PlayAnimation</code></td>
+            <td><code>[1] anim</code>、<code>[2] forced</code>→<code>force</code>，目标由 <code>[0] strumLine</code> 换成 <code>dad</code>/<code>bf</code>/<code>gf</code></td>
+          </tr>
+          <tr>
+            <td><code>BPM Change</code></td>
+            <td>不是事件</td>
+            <td>折进 metadata 的 <code>timeChanges</code>：<code>{t, b, bpm, n, d, bt}</code>，<code>b</code> 是累计拍数，由上一段的 <code>bpm</code> 积分得出</td>
+          </tr>
         </tbody>
       </table>
-      <p><code>CneLegacyEvents</code> 认得的事件名：<code>Camera Movement</code>、<code>BPM Change</code>、<code>Time Signature Change</code>、<code>Alt Animation Toggle</code>、<code>Character Change</code>/<code>Character Swap</code>、<code>Camera Zoom</code>/<code>Add Camera Zoom</code>/<code>Camera Position</code>/<code>Camera Flash</code>/<code>Camera Flashe</code>/<code>Camera Bop</code>，其余一律走 <code>unknownEvent</code>。</p>
+
+      <h3>两条换算规则</h3>
+      <p><b>steps 单位天然对齐。</b> CNE 的 <code>stepCrochet = 60000 / bpm / stepsPerBeat</code>，V-Slice 的 <code>duration</code> 也按 <code>beatTuplets</code> 算成 step 长度。只要 <code>bt</code> 填成 <code>[stepsPerBeat, ×4]</code>，两边的「32 steps」是同一个时长，不用换算毫秒。</p>
+      <p><b>ease 名几乎同名。</b> <code>expo</code>/<code>quad</code>/<code>smoothStep</code>/<code>back</code> 等直接透传，方向单独放 <code>easeDir</code>（<code>In</code>/<code>Out</code>/<code>InOut</code>）。CNE 的 <code>CLASSIC</code> 在 V-Slice 里没有对等项，统一降级成 <code>INSTANT</code>（跳过补间直接到位），因为它的语义本来就是「不补间、按默认节奏走」。</p>
+
+      <h3>不转的事件</h3>
+      <p><code>Add Camera Zoom</code>、<code>Camera Flash</code>、<code>Camera Bop</code>、<code>Character Change</code>、<code>Alt Animation Toggle</code>、<code>Time Signature Change</code>、<code>HScript Call</code> 在 V-Slice 侧没有对等物，转换时丢弃并按名字计数打一条 <code>trace</code>，跑图时能在日志里看到「丢了哪几类、各几条」。<code>Camera Zoom</code> 打在 <code>camHUD</code> 上的也归入这一类——V-Slice 的 <code>ZoomCamera</code> 只作用于游戏相机。</p>
+
+      <h3>已知的语义偏差</h3>
+      <ul>
+        <li><code>Camera Position</code> 的 <code>IsOffset</code>：CNE 是「往当前镜头落点再挪一点」，当前落点只有运行时才知道。转换器用「上一次 Camera Movement 的目标角色」当参照，连续两次 Camera Position 叠加会偏。</li>
+        <li><code>Camera Zoom</code> 的 <code>Multiplicative</code>：V-Slice 的 <code>ZoomCamera</code> 没有这个开关，只有 <code>direct</code>/<code>stage</code> 两种基准。乘算写法会退化成「按基准设定」。</li>
+        <li><code>Scroll Speed</code> 的 <code>Multiplicative</code> 用累计倍率近似，绝对设定之后再乘算会以难度基准速度为准，而不是上一次的绝对值。</li>
+      </ul>
+
       <div class="note warn">
-        <b>当前的真相</b>
-        <code>context</code> 字段<strong>没有任何地方注入</strong>，仍是 <code>null</code>。所以这一整层现在是空转：事件钩子挂上了，但每个都第一行判空返回。别把模组行为寄托在它上面，写舞台脚本更实在。
+        <b>和 CneCompatModule 的关系</b>
+        <code>CneCompatModule</code> 里那套 <code>CneLegacyEvents.apply(kind, value, context)</code> 是更早的「解释器」路线，<code>context</code> 至今没有注入点，实际是空转。真正生效的是本节的转换路线：事件在读取阶段就变成 V-Slice 原生事件，不需要任何注入。两者不要同时开，否则同一个 <code>Camera Movement</code> 会被处理两遍。
       </div>
     </section>
 

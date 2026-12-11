@@ -157,12 +157,17 @@ footer a{color:var(--text-2)}
       <h3>加载顺序（一首歌从选到舞台建好）</h3>
       <ol>
         <li><code>PlayState</code> 读歌曲 metadata，取 <code>playData.stage</code> 作为舞台 id；</li>
-        <li><code>Stage</code> 构造：先按 id 找 JSON。找不到、但 <code>data/cne/stages/&lt;id&gt;.xml</code> 存在 → <code>CneStageXml.buildFor()</code> 凭空建一份数据；</li>
+        <li><code>StageRegistry.loadEntries()</code>：先按常规扫 <code>data/stages/*.json</code>，再扫 <code>data/cne/stages/*.xml</code>，<strong>只有 XML 没有 JSON 的舞台在这一步补注册</strong>（<code>registerEntry(new Stage(id))</code>）。不做这一步，注册表里根本没有这个 id，<code>fetchEntry()</code> 返回 null，游戏直接弹 <code>Unable to load stage</code>；</li>
+        <li><code>Stage</code> 构造：先按 id 找 JSON。<strong>没有 JSON 时 <code>_fetchData()</code> 会抛异常</strong>（<code>parseEntryDataWithMigration</code> 拿到 null 版本号就 throw），所以构造里是 <code>try/catch</code> 兜住，再判 <code>data/cne/stages/&lt;id&gt;.xml</code> 存在 → <code>CneStageXml.buildFor()</code> 凭空建一份数据；</li>
         <li>无论上一步拿到的是 JSON 还是空数据，只要同名 XML 存在，<code>CneStageXml.applyTo()</code> 就把 XML 的值覆盖上去，并给数据打 <code>cne.positionBasis = "cne"</code>；</li>
         <li>同一构造里紧接着 <code>CneScriptHost.create()</code>，找 <code>data/cne/stages/&lt;id&gt;.hx</code>；</li>
         <li>角色实例化时，<code>CharacterData.parseCharacterData()</code> 先试 <code>data/cne/characters/&lt;角色id&gt;.xml</code>，失败才回落 JSON；</li>
         <li>角色落位时走 <code>CneStageBinder.resolveCharacterPosition()</code>，按 <code>positionBasis</code> 决定要不要加锚点。</li>
       </ol>
+      <div class="note">
+        <b>舞台 JSON 可以整份删掉</b>
+        <code>data/stages/</code> 里没有对应 JSON 时，注册表靠 XML 补注册、<code>Stage</code> 靠 <code>buildFor()</code> 建数据，两条路都通。但<strong>少了任何一条都不行</strong>：只补注册不兜异常 → 构造时抛 <code>Could not be JSON-parsed</code>；只兜异常不补注册 → 走不到构造，先弹 <code>Unable to load stage</code>。
+      </div>
       <div class="note warn">
         <b>顺序的后果</b>
         第 3 步是<strong>覆盖</strong>不是合并。XML 里没写的字段保持 JSON 原值；写了 <code>props</code> 就整组替换（不是追加）。所以别指望「JSON 定一半、XML 改一半」这种拼法，props 一旦在 XML 里出现就是 XML 说了算。
@@ -187,7 +192,7 @@ footer a{color:var(--text-2)}
         <thead><tr><th>属性</th><th>映射</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td><code>zoom</code></td><td><code>StageData.cameraZoom</code></td><td>CNE 里它就是默认相机缩放，直接搬</td></tr>
-          <tr><td><code>folder</code></td><td>道具资源前缀</td><td>拼成 <code>cne/stages/&lt;folder&gt;&lt;sprite&gt;</code>，没写就是 <code>cne/stages/&lt;sprite&gt;</code></td></tr>
+          <tr><td><code>folder</code></td><td>道具资源前缀，相对 CNE 的 <code>images/</code></td><td>拼成 <code>cne/&lt;folder&gt;&lt;sprite&gt;</code>。例如 <code>folder="stages/blissful/"</code> + <code>sprite="bg"</code> → 资源键 <code>cne/stages/blissful/bg</code>，实际文件在 <code>shared/images/cne/stages/blissful/bg.png</code>。没写 <code>folder</code> 就是 <code>cne/&lt;sprite&gt;</code></td></tr>
         </tbody>
       </table>
 

@@ -266,6 +266,7 @@ footer a{color:var(--text-2)}
         </tbody>
       </table>
       <p>那三个缺省值是 CNE 自己的锚点常量，写死在这里。XML 里漏写 <code>x</code> 不会变成 0，而是回落到这套默认值——这一点容易在「怎么角色全跑到中间了」的时候被误判。</p>
+      <p>另有 <code>&lt;character name="角色id"&gt;</code>（或 <code>&lt;char&gt;</code>）：CNE 的 <code>getCharPos()</code> 会<strong>先按角色 id 找锚点，找不到才退回角色槽</strong>，所以这个标签的优先级高于 <code>&lt;boyfriend&gt;</code>/<code>&lt;dad&gt;</code>/<code>&lt;girlfriend&gt;</code>，命中就覆盖。匹配的是当前歌曲 <code>playData.characters</code> 里的 <code>player</code> / <code>opponent</code> / <code>girlfriend</code>（大小写不敏感）；对不上这三个之一就忽略，并打一条 <code>trace</code>——V-Slice 的舞台只有三个角色槽，这是硬限制。</p>
 
       <h3>道具节点</h3>
       <p>三种标签等价：<code>&lt;sprite&gt;</code>、<code>&lt;spr&gt;</code>、<code>&lt;sparrow&gt;</code>。<strong><code>name</code> 和 <code>sprite</code> 两个属性缺一个，这个节点就会被整个跳过</strong>，不报错。</p>
@@ -283,8 +284,15 @@ footer a{color:var(--text-2)}
           <tr><td><code>blend</code></td><td>混合模式字符串，原样透传</td></tr>
         </tbody>
       </table>
-      <p>道具<strong>按 XML 里出现的顺序重排 zIndex</strong>（0,1,2…）。想让某个背景压在最后，就把它写在 XML 最前面。</p>
-      <div class="note">
+      <p>zIndex 是<strong>道具和角色一起排</strong>的：按 XML 里出现的顺序依次 0,1,2…，轮到某个角色节点就占用一个号。所以 <code>&lt;sprite name="bg"/&gt;</code> 写在 <code>&lt;dad/&gt;</code> 前面，bg 就压在角色后面；<code>&lt;sprite name="fg"/&gt;</code> 写在角色后面，fg 就挡在角色前面。想调层级只需要移动 XML 里的行，不用算数字。</p>
+      <h3>图集道具与静态道具</h3>
+      <p>CNE 里同一批 <code>&lt;sprite&gt;</code> 有两种：旁边放一份同名 <code>.xml</code>（Sparrow 图集的 <code>&lt;SubTexture&gt;</code> 列表）的是<strong>会动的</strong>，<code>type="none"</code> 的是<strong>静态图</strong>。按这条规则处理：</p>
+      <ul>
+        <li>没有 <code>type="none"</code> 且 <code>images/&lt;folder&gt;&lt;sprite&gt;.xml</code> 存在 → 取 <code>SubTexture</code> 名字去掉尾部数字得到帧前缀（<code>static anim0000</code> → <code>static anim</code>），按这个前缀建一条循环动画并作为 <code>startingAnimation</code> 播放。</li>
+        <li><code>type="none"</code> → 清空动画，当静态图加载。</li>
+        <li>不处理这一步的话，整张 spritesheet 会被当成一张图铺上去——电视雪花、灯效会糊成一整块。</li>
+      </ul>
+      <div class="note warn">
         <b>图集缺失</b>
         <code>sprite</code> 指向的图集不存在时，道具会退化成一张静态帧或干脆不显示，不报错。CNE 手册里那 19 个缺 XML 描述的图集就是这类情况。
       </div>

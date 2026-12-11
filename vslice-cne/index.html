@@ -106,6 +106,7 @@ footer a{color:var(--text-2)}
       <li><a href="#what">这一册是什么</a></li>
       <li><a href="#layout">目录与加载顺序</a></li>
       <li><a href="#stage-xml">舞台 XML</a></li>
+      <li><a href="#song">CNE 歌曲与谱面</a></li>
       <li><a href="#coord">坐标体系与相机</a></li>
       <li><a href="#char-xml">角色 XML</a></li>
       <li><a href="#script">舞台脚本 API</a></li>
@@ -122,7 +123,7 @@ footer a{color:var(--text-2)}
       <div class="kicker">CODENAME ON V-SLICE</div>
       <h1>融合层 API 手册</h1>
       <p>把 CNE 的资源直接喂给官方 0.8.7，不改 CNE 源码、不并双引擎。这一册只讲**接口**：字段叫什么、放哪、回调怎么签名、什么情况下会被静默忽略。</p>
-      <div class="meta"><span>cne/ · 9 个文件</span><span>patches 0001–0011</span><span>data/cne 目录</span><span>2026-12</span></div>
+      <div class="meta"><span>cne/ · 10 个文件</span><span>patches 0001–0013</span><span>data/cne 目录</span><span>2026-12</span></div>
     </div>
 
     <section class="doc" id="what">
@@ -174,8 +175,65 @@ footer a{color:var(--text-2)}
       </div>
     </section>
 
+    <section class="doc" id="song">
+      <h2><span class="num">03</span>CNE 歌曲与谱面</h2>
+      <p>CNE 的一首歌是「一个目录」，V-Slice 的一首歌是「两份 JSON」。融合层不去实现第二套谱面引擎，而是<strong>在读取时把 CNE 目录翻译成 V-Slice 的 JSON 文本</strong>，再交给原有的 json2object 解析器——默认值、版本校验、迁移逻辑全部复用。</p>
+      <pre><code>assets/data/cne/songs/&lt;id&gt;/
+├── meta.json             显示名 / bpm / 难度 / customValues
+├── charts/&lt;diff&gt;.json    谱面（1.6.0，strumLine 分组）
+├── events.json           事件（当前不转换）
+└── 音频在 assets/songs/&lt;id&gt;/song/Inst.ogg</code></pre>
+
+      <h3>四个接入点</h3>
+      <table>
+        <thead><tr><th>位置</th><th>做了什么</th></tr></thead>
+        <tbody>
+          <tr><td><code>SongRegistry.loadEntries()</code></td><td>扫描 <code>data/cne/songs/*/meta.json</code>，把 id 补注册成 <code>Song</code> 条目。没有这一步，歌不进注册表</td></tr>
+          <tr><td><code>SongRegistry.fetchEntryMetadataVersion()</code> / <code>fetchEntryChartVersion()</code></td><td>没有 V-Slice JSON 时返回「当前版本号」，让 <code>Song._fetchData()</code> 不至于拿到 null 直接返回</td></tr>
+          <tr><td><code>parseEntryMetadata()</code> / <code>parseEntryChartData()</code></td><td>翻译成 V-Slice 文本后走 <code>parseEntryMetadataRaw()</code> / <code>parseEntryChartDataRaw()</code></td></tr>
+          <tr><td><code>LevelRegistry.loadEntries()</code></td><td>Freeplay 只遍历关卡再按 <code>songs</code> 取歌，所以给「没被任何关卡点名的 CNE 歌」合成一个单曲关卡，<code>titleAsset</code> 用 <code>menuDesat</code>、<code>background</code> 用 <code>#1b1030</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>谱面映射</h3>
+      <p>CNE 的谱面按 strumLine 分组，<strong>并且每个 strumLine 自己带角色与 vocals 后缀</strong>——这也是「角色从哪来」的正确答案：</p>
+      <pre><code>{"chartVersion":"1.6.0","scrollSpeed":2.4,"stage":"qtStage",
+ "strumLines":[
+   {"keyCount":4,"position":"dad","characters":["QT"],"vocalsSuffix":"-QT",
+    "notes":[{"id":1,"sLen":326.08,"time":14130.43,"type":0}]}]}</code></pre>
+      <p>拍平成 V-Slice 的 2.0.0 结构：<code>t = time</code>、<code>l = sLen</code>（0 就省略）、<code>d = id + keyCount × 车道序号</code>。车道序号按 <code>position</code> 判：<code>dad</code>/<code>opponent</code> → 0，<code>boyfriend</code>/<code>bf</code> → 1，<code>girlfriend</code>/<code>gf</code> → 2。</p>
+      <table>
+        <thead><tr><th>V-Slice 字段</th><th>来源</th></tr></thead>
+        <tbody>
+          <tr><td><code>songName</code></td><td><code>meta.json</code> 的 <code>displayName</code></td></tr>
+          <tr><td><code>timeChanges[0].bpm</code></td><td><code>meta.json</code> 的 <code>bpm</code></td></tr>
+          <tr><td><code>playData.difficulties</code></td><td><code>meta.json</code> 的 <code>difficulties</code></td></tr>
+          <tr><td><code>playData.stage</code></td><td>谱面里的 <code>stage</code>，<strong>转小写</strong>（<code>qtStage</code> → <code>qtstage</code>，对应 <code>data/cne/stages/qtstage.xml</code>）</td></tr>
+          <tr><td><code>playData.characters</code></td><td>strumLine 的 <code>characters[0]</code> 转小写，按 <code>position</code> 分派；缺省 bf / dad / gf</td></tr>
+          <tr><td><code>playData.ratings</code></td><td><code>customValues.ratings</code>，形如 <code>{ easy =&gt; 2, hard =&gt; 6 }</code>，按 <code>=&gt;</code> 切开</td></tr>
+          <tr><td><code>artist</code> / <code>charter</code> / <code>noteStyle</code></td><td><code>customValues</code> 同名字段，缺省 <code>Unknown</code> / <code>funkin</code></td></tr>
+          <tr><td><code>scrollSpeed[难度]</code></td><td>各难度谱面自己的 <code>scrollSpeed</code></td></tr>
+        </tbody>
+      </table>
+
+      <div class="note warn">
+        <b>音频路径多一层</b>
+        CNE 是 <code>assets/songs/&lt;id&gt;/song/Inst.ogg</code>，V-Slice 是 <code>assets/songs/&lt;id&gt;/Inst.ogg</code>。<code>Paths.inst()</code> 与 <code>Paths.voices()</code> 现在先试 V-Slice 的路径，不存在才回落到 <code>song/</code> 子目录——所以两种布局混着放也不会互相踩。
+      </div>
+
+      <div class="note warn">
+        <b>事件还没转</b>
+        <code>events.json</code> 里的 <code>Camera Movement</code>、<code>Camera Zoom</code> 等事件名和 V-Slice 不是一套，目前整份丢弃：歌能打、谱面对、<strong>镜头不会动</strong>。要恢复得逐条映射到 <code>data/songs/&lt;id&gt;/…-chart.json</code> 的 <code>events</code>。
+      </div>
+
+      <div class="note">
+        <b>优先级：先 V-Slice，后 CNE</b>
+        同一个 id 同时存在 <code>data/songs/&lt;id&gt;/&lt;id&gt;-metadata.json</code> 和 <code>data/cne/songs/&lt;id&gt;/meta.json</code> 时，用 V-Slice 那份。翻译层只在 V-Slice 文件缺失时接管，不会覆盖你已经手调过的谱面。
+      </div>
+    </section>
+
     <section class="doc" id="stage-xml">
-      <h2><span class="num">03</span>舞台 XML</h2>
+      <h2><span class="num">04</span>舞台 XML</h2>
       <p>路径 <code>assets/data/cne/stages/&lt;舞台id&gt;.xml</code>，<strong>文件名必须等于 <code>playData.stage</code></strong>。不是舞台 JSON 里的某个 <code>xmlPath</code> 字段——那个入口不存在。</p>
       <pre><code>&lt;?xml version="1.0" encoding="utf-8"?&gt;
 &lt;!DOCTYPE codename-engine-stage&gt;
@@ -233,7 +291,7 @@ footer a{color:var(--text-2)}
     </section>
 
     <section class="doc" id="coord">
-      <h2><span class="num">04</span>坐标体系与相机</h2>
+      <h2><span class="num">05</span>坐标体系与相机</h2>
       <p>这是整个兼容层最容易翻车的地方：<strong>CNE 的 x/y 是精灵左上角，V-Slice 的 position 是脚底中心</strong>。差一个 <code>characterOrigin</code>，不同角色还不一样，所以换算必须发生在运行时。</p>
       <pre><code>// CneStageBinder.resolveCharacterPosition()
 // basis == "cne"
@@ -256,7 +314,7 @@ follow = 两者的平均（只统计 exists &amp;&amp; visible 的角色）</cod
     </section>
 
     <section class="doc" id="char-xml">
-      <h2><span class="num">05</span>角色 XML</h2>
+      <h2><span class="num">06</span>角色 XML</h2>
       <p>路径 <code>assets/data/cne/characters/&lt;角色id&gt;.xml</code>，<strong>文件名就是 <code>playData.characters</code> 里用的那个值</strong>（<code>opponent</code> / <code>player</code> / <code>girlfriend</code>）。想直接用 CNE 原版 <code>qt.xml</code>，把文件改名成目标 id 即可，内容不用动。</p>
       <pre><code>&lt;?xml version="1.0" encoding="utf-8"?&gt;
 &lt;!DOCTYPE codename-engine-character&gt;
@@ -303,7 +361,7 @@ follow = 两者的平均（只统计 exists &amp;&amp; visible 的角色）</cod
     </section>
 
     <section class="doc" id="script">
-      <h2><span class="num">06</span>舞台脚本 API</h2>
+      <h2><span class="num">07</span>舞台脚本 API</h2>
       <p>路径 <code>assets/data/cne/stages/&lt;舞台id&gt;.hx</code>。跟 XML 同名同目录，CNE 那条「xml 配同名 hx」的规则不变，只是整体挪进了 <code>data/cne/</code>。</p>
       <p>宿主是 hscript 解释器，<strong>不是</strong> CNE 的 <code>Script</code> 类体系：没有 <code>Script.create()</code>、没有 <code>ModState</code>、没有 Fox 3D。</p>
 
@@ -384,7 +442,7 @@ function onUpdate(elapsed) {
     </section>
 
     <section class="doc" id="state">
-      <h2><span class="num">07</span>状态重定向 API</h2>
+      <h2><span class="num">08</span>状态重定向 API</h2>
       <p>CNE 模组用 <code>modpack.ini</code> 换界面。这个引擎不认识「状态名 → 类名」的反射切换，所以做法是：把 39 处<strong>单行无参</strong>的 <code>FlxG.switchState</code> 包一层。</p>
       <pre><code>[StateRedirects]
 FreeplayState=myFreeplay
@@ -439,7 +497,7 @@ function onBeatHit(beat) {
     </section>
 
     <section class="doc" id="switch">
-      <h2><span class="num">08</span>总开关</h2>
+      <h2><span class="num">09</span>总开关</h2>
       <p><code>Preferences → CNE Compat</code>，默认开。存进存档的 <code>options.cneCompat</code>，所以重启后还是上次的状态。</p>
       <table>
         <thead><tr><th>关掉后</th><th>行为</th></tr></thead>
@@ -459,7 +517,7 @@ function onBeatHit(beat) {
     </section>
 
     <section class="doc" id="events">
-      <h2><span class="num">09</span>事件层现状</h2>
+      <h2><span class="num">10</span>事件层现状</h2>
       <p><code>CneCompatModule</code>（<code>MODULE_ID = "CNE_COMPAT"</code>，优先级 900）已经按 V-Slice 的 Module 身份挂在引擎里，钩了这些事件：</p>
       <table>
         <thead><tr><th>V-Slice 事件</th><th>转发到</th></tr></thead>
@@ -479,7 +537,7 @@ function onBeatHit(beat) {
     </section>
 
     <section class="doc" id="errors">
-      <h2><span class="num">10</span>排错表</h2>
+      <h2><span class="num">11</span>排错表</h2>
       <table>
         <thead><tr><th>症状</th><th>真实原因</th></tr></thead>
         <tbody>
@@ -497,7 +555,7 @@ function onBeatHit(beat) {
     </section>
 
     <section class="doc" id="limits">
-      <h2><span class="num">11</span>硬限制清单</h2>
+      <h2><span class="num">12</span>硬限制清单</h2>
       <ul>
         <li><strong>没有 <code>.hxc</code> 解释器</strong> — Polymod 类语法进不了 hscript，判失败交还原生状态。</li>
         <li><strong>没包装 <code>openSubState</code></strong> — 子状态切换拦不住。</li>

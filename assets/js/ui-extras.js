@@ -127,10 +127,22 @@
   /* ---------------- 更新日志 ---------------- */
   var VERSIONS = [
     {
+      tag: 'v1.5',
+      date: '2026-12-11',
+      title: '独立分册：V-Slice × CNE 融合层 API',
+      latest: true,
+      items: [
+        '新增<b>独立分册 · 《V-Slice × CNE 融合层 API 手册》</b>（<code>vslice-cne/index.html</code>）：不并入第一至第七部分，入口在顶部备用栏与页脚',
+        '分册只讲<b>接口</b>：<code>data/cne/</code> 目录约定、舞台 XML 全字段、坐标体系与 CNE 相机算法、角色 XML 全字段、舞台脚本注入表与回调、<code>[StateRedirects]</code> 四级判定、总开关、事件层现状',
+        '补上<b>九条排错对照</b>（舞台缺失 / Mod Outdated / 位置偏 / 白方块 / 播放一次定住 / 脚本半路停 / 重定向不生效 / 无日志 / 无人声）与<b>八条硬限制</b>',
+        '<b>v1.4 摘掉 latest</b>，正文与章节结构未改动'
+      ]
+    },
+    {
       tag: 'v1.4',
       date: '2026-12-06',
       title: '补上依赖层：源码之外的 haxe / flixel / openfl / lime',
-      latest: true,
+      latest: false,
       items: [
         '新增 <b>第 54 节 · 依赖层：源码之外的那半棵树</b>：六层依赖树、各层报错的归属判断、fork 改了什么、本地怎么拿到这些源码',
         '<b>引用量实测</b>：官方 main 的 <code>source/</code> 里 <code>flixel.</code> 470 条、<code>openfl.</code> 161 条、<code>lime.</code> 82 条、<code>haxe.</code> 166 条、<code>cpp.</code> 5 条',

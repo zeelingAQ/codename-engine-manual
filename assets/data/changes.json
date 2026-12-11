@@ -1,12 +1,42 @@
 {
-  "generated": "2026-12-06",
+  "generated": "2026-12-11",
   "tool": "tools/diff-versions.py",
   "versions": [
+    {
+      "tag": "v1.5",
+      "date": "2026-12-11",
+      "title": "独立分册：V-Slice × CNE 融合层 API",
+      "latest": true,
+      "stats": {
+        "added": 1,
+        "modified": 2,
+        "removed": 0,
+        "lines_added": 0,
+        "lines_removed": 0
+      },
+      "files": [
+        {
+          "path": "vslice-cne/index.html",
+          "status": "added",
+          "note": "独立分册《V-Slice × CNE 融合层 API 手册》：11 节，含目录 / 加载顺序 / 舞台 XML / 坐标与相机 / 角色 XML / 舞台脚本 / 状态重定向 / 总开关 / 事件层 / 排错表 / 硬限制"
+        },
+        {
+          "path": "index.html",
+          "status": "modified",
+          "note": "顶部备用栏与页脚各加一个独立分册入口，不改动主手册章节"
+        },
+        {
+          "path": "assets/js/ui-extras.js",
+          "status": "modified",
+          "note": "更新日志补 v1.5，v1.4 摘掉 latest"
+        }
+      ]
+    },
     {
       "tag": "v1.4",
       "date": "2026-12-06",
       "title": "补上依赖层：源码之外的代码",
-      "latest": true,
+      "latest": false,
       "stats": {
         "added": 0,
         "modified": 4,

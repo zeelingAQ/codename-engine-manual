@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>V-SLICE × CNE 融合层 // API 手册</title>
+<meta name="description" content="v-slice-codename-engine 融合层 API 参考：data/cne 目录约定、舞台 XML、角色 XML、舞台脚本宿主、状态重定向、总开关、事件层现状与排错表。">
+<meta name="theme-color" content="#06070b">
+<link rel="icon" href="../assets/img/icon.png">
+<style>
+:root{
+  --bg:#06070b;--bg-2:#0a0d14;--panel:#0f131c;--panel-2:#131926;
+  --line:#1d2534;--line-2:#2a3648;--text:#e9eef8;--text-2:#b8c3d6;
+  --dim:#7d8a9f;--dim-2:#5b6678;
+  --purple:#c24b99;--cyan:#38d9f2;--green:#57ef5f;--red:#ff4f61;--yellow:#ffd447;--blue:#6f8cff;
+  --rad:14px;--rad-sm:8px;
+  --sans:"PingFang SC","HarmonyOS Sans SC","Source Han Sans SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono","Cascadia Mono",ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --topbar-h:62px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--topbar-h) + 20px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15.5px;line-height:1.85;letter-spacing:.1px}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* 顶栏 */
+.topbar{position:sticky;top:0;z-index:50;height:var(--topbar-h);display:flex;align-items:center;gap:14px;
+  padding:0 22px;background:rgba(6,7,11,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none}
+.brand img{width:28px;height:28px;border-radius:7px}
+.brand b{font-family:var(--mono);font-size:12.5px;letter-spacing:1.6px;display:block;line-height:1.3}
+.brand small{display:block;font-size:11px;color:var(--dim);letter-spacing:.6px}
+.spacer{flex:1}
+.tag{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--dim);
+  border:1px solid var(--line-2);border-radius:999px;padding:4px 10px}
+.tag b{color:var(--purple)}
+
+/* 布局 */
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:34px;max-width:1280px;margin:0 auto;padding:34px 24px 100px}
+@media (max-width:1000px){.wrap{grid-template-columns:1fr}.toc{position:static!important;max-height:none!important}}
+
+.toc{position:sticky;top:calc(var(--topbar-h) + 28px);align-self:start;max-height:calc(100vh - var(--topbar-h) - 56px);overflow:auto;
+  border:1px solid var(--line);border-radius:var(--rad);background:var(--panel);padding:16px 14px}
+.toc h4{margin:0 0 10px;font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--dim-2);font-weight:600}
+.toc ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.toc li{counter-increment:s;margin:2px 0}
+.toc a{display:flex;gap:9px;padding:6px 8px;border-radius:var(--rad-sm);color:var(--text-2);font-size:13.5px}
+.toc a::before{content:counter(s,decimal-leading-zero);font-family:var(--mono);font-size:11px;color:var(--dim-2);padding-top:2px}
+.toc a:hover{background:var(--panel-2);color:var(--text);text-decoration:none}
+
+/* 正文 */
+.hero{border:1px solid var(--line);border-radius:var(--rad);background:linear-gradient(180deg,var(--panel-2),var(--panel));padding:30px 30px 26px;margin-bottom:30px}
+.hero .kicker{font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--purple)}
+.hero h1{margin:10px 0 12px;font-size:30px;line-height:1.35;letter-spacing:-.3px}
+.hero p{margin:0;color:var(--text-2);font-size:14.5px}
+.hero .meta{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.hero .meta span{font-family:var(--mono);font-size:11px;color:var(--dim);border:1px solid var(--line-2);border-radius:999px;padding:3px 10px}
+
+section.doc{padding-top:26px;border-top:1px solid var(--line);margin-top:34px}
+section.doc:first-of-type{border-top:0;margin-top:0}
+h2{font-size:21px;margin:0 0 6px;letter-spacing:-.2px}
+h2 .num{font-family:var(--mono);font-size:12px;color:var(--purple);letter-spacing:2px;display:block;margin-bottom:6px}
+h3{font-size:15.5px;margin:26px 0 8px;color:var(--text);font-family:var(--mono);letter-spacing:.4px}
+h3::before{content:"// ";color:var(--dim-2)}
+p{color:var(--text-2)}
+strong{color:var(--text);font-weight:600}
+code{font-family:var(--mono);font-size:12.8px;background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--cyan)}
+pre{margin:14px 0;background:var(--bg-2);border:1px solid var(--line);border-left:3px solid var(--purple);
+  border-radius:var(--rad-sm);padding:15px 17px;overflow:auto}
+pre code{background:none;border:0;padding:0;color:var(--text-2);font-size:12.6px;line-height:1.75;white-space:pre}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.6px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--dim);font-weight:600;border-bottom-color:var(--line-2)}
+td code{font-size:12.2px}
+tbody tr:hover{background:var(--panel)}
+ul,ol{color:var(--text-2);padding-left:22px}
+li{margin:5px 0}
+
+.note{border:1px solid var(--line);border-left:3px solid var(--cyan);background:var(--panel);border-radius:var(--rad-sm);padding:12px 15px;margin:14px 0;font-size:14px;color:var(--text-2)}
+.note.warn{border-left-color:var(--red)}
+.note.tip{border-left-color:var(--green)}
+.note b{font-family:var(--mono);font-size:11px;letter-spacing:1.4px;display:block;margin-bottom:4px;color:var(--dim)}
+.note.warn b{color:var(--red)}.note.tip b{color:var(--green)}
+
+footer{max-width:1280px;margin:0 auto;padding:26px 24px 60px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+footer a{color:var(--text-2)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="../index.html">
+    <img src="../assets/img/icon.png" alt="">
+    <span><b>V-SLICE × CNE</b><small>FUSION LAYER API · 独立分册</small></span>
+  </a>
+  <div class="spacer"></div>
+  <span class="tag">引擎 <b>0.8.7</b> · 补丁 0011</span>
+  <a class="tag" href="../index.html">← 回到拆解手册</a>
+</header>
+
+<div class="wrap">
+  <nav class="toc">
+    <h4>CONTENTS</h4>
+    <ol>
+      <li><a href="#what">这一册是什么</a></li>
+      <li><a href="#layout">目录与加载顺序</a></li>
+      <li><a href="#stage-xml">舞台 XML</a></li>
+      <li><a href="#coord">坐标体系与相机</a></li>
+      <li><a href="#char-xml">角色 XML</a></li>
+      <li><a href="#script">舞台脚本 API</a></li>
+      <li><a href="#state">状态重定向 API</a></li>
+      <li><a href="#switch">总开关</a></li>
+      <li><a href="#events">事件层现状</a></li>
+      <li><a href="#errors">排错表</a></li>
+      <li><a href="#limits">硬限制清单</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <div class="hero">
+      <div class="kicker">CODENAME ON V-SLICE</div>
+      <h1>融合层 API 手册</h1>
+      <p>把 CNE 的资源直接喂给官方 0.8.7，不改 CNE 源码、不并双引擎。这一册只讲**接口**：字段叫什么、放哪、回调怎么签名、什么情况下会被静默忽略。</p>
+      <div class="meta"><span>cne/ · 9 个文件</span><span>patches 0001–0011</span><span>data/cne 目录</span><span>2026-12</span></div>
+    </div>
+
+    <section class="doc" id="what">
+      <h2><span class="num">01</span>这一册是什么</h2>
+      <p>主手册讲 CNE 本体怎么用。这一册讲的是另一件事：<strong>一个把 CNE 数据接到 V-Slice 上的兼容层</strong>，接口长什么样。</p>
+      <p>它有三条不越界的硬规则，所有 API 都是围着这三条长的：</p>
+      <ul>
+        <li><strong>不建 State</strong>——状态机归 V-Slice，CNE 只能在已有的状态切换口上挂东西；</li>
+        <li><strong>不接管相机</strong>——相机由 <code>PlayState</code> 驱动，CNE 只提供偏移量；</li>
+        <li><strong>不反向调用引擎</strong>——脚本层只能碰宿主给出去的符号，拿不到引擎内部。</li>
+      </ul>
+      <div class="note tip">
+        <b>读法建议</b>
+        想移植一个现成 CNE 模组：看 02（目录）、03（舞台）、05（角色），三节够跑起来。想写逻辑：看 06（脚本）、07（状态重定向）。出问题先看 10、11。
+      </div>
+    </section>
+
+    <section class="doc" id="layout">
+      <h2><span class="num">02</span>目录与加载顺序</h2>
+      <p>两套格式物理隔离：<code>data/</code> 放 V-Slice 的 JSON 契约，<code>data/cne/</code> 放 CNE 的原始格式。引擎读哪一份由文件存在与否决定，不靠开关。</p>
+      <pre><code>assets/data/
+├── songs/&lt;id&gt;/&lt;id&gt;-metadata.json      playData.stage 决定舞台 id
+├── stages/&lt;id&gt;.json                  V-Slice 舞台契约（可选）
+├── characters/&lt;id&gt;.json              V-Slice 角色契约（兜底）
+└── cne/
+    ├── stages/&lt;id&gt;.xml               舞台 XML
+    ├── stages/&lt;id&gt;.hx                舞台脚本（同名同目录）
+    ├── characters/&lt;id&gt;.xml           角色 XML
+    └── states/&lt;name&gt;.hx | .hxc       被 [StateRedirects] 点名时才加载</code></pre>
+      <p><strong>旧位置 <code>data/stages/*.xml</code>、<code>data/characters/*.xml</code> 已经被彻底放弃</strong>，没有任何兼容查表。把 XML 留在那儿，引擎会当成不存在，然后要么报 <code>Could not find stage data</code>，要么悄悄用回 JSON 里的默认坐标。</p>
+
+      <h3>加载顺序（一首歌从选到舞台建好）</h3>
+      <ol>
+        <li><code>PlayState</code> 读歌曲 metadata，取 <code>playData.stage</code> 作为舞台 id；</li>
+        <li><code>Stage</code> 构造：先按 id 找 JSON。找不到、但 <code>data/cne/stages/&lt;id&gt;.xml</code> 存在 → <code>CneStageXml.buildFor()</code> 凭空建一份数据；</li>
+        <li>无论上一步拿到的是 JSON 还是空数据，只要同名 XML 存在，<code>CneStageXml.applyTo()</code> 就把 XML 的值覆盖上去，并给数据打 <code>cne.positionBasis = "cne"</code>；</li>
+        <li>同一构造里紧接着 <code>CneScriptHost.create()</code>，找 <code>data/cne/stages/&lt;id&gt;.hx</code>；</li>
+        <li>角色实例化时，<code>CharacterData.parseCharacterData()</code> 先试 <code>data/cne/characters/&lt;角色id&gt;.xml</code>，失败才回落 JSON；</li>
+        <li>角色落位时走 <code>CneStageBinder.resolveCharacterPosition()</code>，按 <code>positionBasis</code> 决定要不要加锚点。</li>
+      </ol>
+      <div class="note warn">
+        <b>顺序的后果</b>
+        第 3 步是<strong>覆盖</strong>不是合并。XML 里没写的字段保持 JSON 原值；写了 <code>props</code> 就整组替换（不是追加）。所以别指望「JSON 定一半、XML 改一半」这种拼法，props 一旦在 XML 里出现就是 XML 说了算。
+      </div>
+    </section>
+
+    <section class="doc" id="stage-xml">
+      <h2><span class="num">03</span>舞台 XML</h2>
+      <p>路径 <code>assets/data/cne/stages/&lt;舞台id&gt;.xml</code>，<strong>文件名必须等于 <code>playData.stage</code></strong>。不是舞台 JSON 里的某个 <code>xmlPath</code> 字段——那个入口不存在。</p>
+      <pre><code>&lt;?xml version="1.0" encoding="utf-8"?&gt;
+&lt;!DOCTYPE codename-engine-stage&gt;
+&lt;stage zoom="0.9" folder="stages/qtstage/"&gt;
+  &lt;boyfriend x="770" y="100"/&gt;
+  &lt;dad x="35" y="138" camxoffset="-80" camyoffset="240"/&gt;
+  &lt;girlfriend x="354.28" y="90"/&gt;
+  &lt;sprite name="sky" sprite="bg" x="-600" y="-300" scroll="0.3"/&gt;
+  &lt;sprite name="floor" sprite="grass" x="0" y="600" scale="1.2"/&gt;
+&lt;/stage&gt;</code></pre>
+
+      <h3>根节点 <code>&lt;stage&gt;</code></h3>
+      <table>
+        <thead><tr><th>属性</th><th>映射</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>zoom</code></td><td><code>StageData.cameraZoom</code></td><td>CNE 里它就是默认相机缩放，直接搬</td></tr>
+          <tr><td><code>folder</code></td><td>道具资源前缀</td><td>拼成 <code>cne/stages/&lt;folder&gt;&lt;sprite&gt;</code>，没写就是 <code>cne/stages/&lt;sprite&gt;</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>角色节点</h3>
+      <p>四个标签名都认：<code>boyfriend</code>/<code>bf</code>、<code>dad</code>/<code>opponent</code>、<code>girlfriend</code>/<code>gf</code>。只取坐标和镜头偏移，<strong>不给角色身份</strong>。</p>
+      <table>
+        <thead><tr><th>属性</th><th>落到</th><th>缺省</th></tr></thead>
+        <tbody>
+          <tr><td><code>x</code> / <code>y</code></td><td><code>characters.{bf,dad,gf}.position</code></td><td>bf 770,100 / dad 100,100 / gf 400,130</td></tr>
+          <tr><td><code>camxoffset</code> / <code>camyoffset</code></td><td><code>cameraOffsets</code></td><td>0,0</td></tr>
+          <tr><td><code>scale</code></td><td><code>scale</code></td><td>不动</td></tr>
+          <tr><td><code>alpha</code> / <code>angle</code></td><td><code>alpha</code> / <code>angle</code></td><td>不动</td></tr>
+        </tbody>
+      </table>
+      <p>那三个缺省值是 CNE 自己的锚点常量，写死在这里。XML 里漏写 <code>x</code> 不会变成 0，而是回落到这套默认值——这一点容易在「怎么角色全跑到中间了」的时候被误判。</p>
+
+      <h3>道具节点</h3>
+      <p>三种标签等价：<code>&lt;sprite&gt;</code>、<code>&lt;spr&gt;</code>、<code>&lt;sparrow&gt;</code>。<strong><code>name</code> 和 <code>sprite</code> 两个属性缺一个，这个节点就会被整个跳过</strong>，不报错。</p>
+      <table>
+        <thead><tr><th>属性</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td><code>name</code></td><td>道具在舞台数据里的键。已有同名 JSON 道具就<strong>复用</strong>它（保留 animations / atlasSettings），只改坐标类字段</td></tr>
+          <tr><td><code>sprite</code></td><td>图集名。只有 name 是新的时才用它拼资源路径</td></tr>
+          <tr><td><code>x</code> / <code>y</code></td><td>原值直写，缺省 0</td></tr>
+          <tr><td><code>scale</code> / <code>scalex</code> / <code>scaley</code></td><td><code>scale</code> 写单值 → <code>Left(v)</code>；写了 <code>scalex</code>/<code>scaley</code> → <code>Right([sx,sy])</code>，缺的那一轴回落 <code>scale</code> 再回落 1</td></tr>
+          <tr><td><code>scroll</code> / <code>scrollx</code> / <code>scrolly</code></td><td>先取原值（默认 1,1），<code>scroll</code> 同时改两轴，再被 <code>scrollx</code>/<code>scrolly</code> 单独覆盖</td></tr>
+          <tr><td><code>alpha</code> / <code>angle</code></td><td>缺省保持原值</td></tr>
+          <tr><td><code>flip</code> / <code>flipX</code></td><td>两个都读，<code>flip</code> 优先</td></tr>
+          <tr><td><code>flipY</code></td><td>单独读</td></tr>
+          <tr><td><code>blend</code></td><td>混合模式字符串，原样透传</td></tr>
+        </tbody>
+      </table>
+      <p>道具<strong>按 XML 里出现的顺序重排 zIndex</strong>（0,1,2…）。想让某个背景压在最后，就把它写在 XML 最前面。</p>
+      <div class="note">
+        <b>图集缺失</b>
+        <code>sprite</code> 指向的图集不存在时，道具会退化成一张静态帧或干脆不显示，不报错。CNE 手册里那 19 个缺 XML 描述的图集就是这类情况。
+      </div>
+    </section>
+
+    <section class="doc" id="coord">
+      <h2><span class="num">04</span>坐标体系与相机</h2>
+      <p>这是整个兼容层最容易翻车的地方：<strong>CNE 的 x/y 是精灵左上角，V-Slice 的 position 是脚底中心</strong>。差一个 <code>characterOrigin</code>，不同角色还不一样，所以换算必须发生在运行时。</p>
+      <pre><code>// CneStageBinder.resolveCharacterPosition()
+// basis == "cne"
+position = [ raw.x + origin.x , raw.y + origin.y ]
+// basis == "vslice"
+position = [ raw.x , raw.y ]</code></pre>
+      <p><code>origin</code> 来自角色数据（帧尺寸 + 偏移），转换阶段拿不到，所以<strong>没有任何离线换算</strong>。凡是声称「转换器已经把坐标算好了」的方案都是错的——这也是为什么不提供「原地转成 JSON」的快捷路径。</p>
+
+      <h3>相机怎么跟</h3>
+      <p>CNE 舞台不吃 V-Slice 默认的取景，<code>Stage.applyCNECamera(follow)</code> 复刻 CNE 的算法：</p>
+      <pre><code>dad: x + width/2  + 150 + camxoffset
+bf : x + width/2  - 100 + camxoffset
+y  : y + height/2 - 100 + camyoffset
+follow = 两者的平均（只统计 exists &amp;&amp; visible 的角色）</code></pre>
+      <p>两个都不可见时直接 <code>return</code>，相机留在原位，不会跳到 (0,0)。这套只在 <code>isCNEPositionBasis()</code> 为真时生效，官方舞台一行都不受影响。</p>
+      <div class="note tip">
+        <b>调偏移的正确方式</b>
+        角色偏了就改 XML 的 <code>camxoffset</code>/<code>camyoffset</code>，别去动 <code>x</code>/<code>y</code>——后者会同时移动角色和镜头中心，越调越乱。
+      </div>
+    </section>
+
+    <section class="doc" id="char-xml">
+      <h2><span class="num">05</span>角色 XML</h2>
+      <p>路径 <code>assets/data/cne/characters/&lt;角色id&gt;.xml</code>，<strong>文件名就是 <code>playData.characters</code> 里用的那个值</strong>（<code>opponent</code> / <code>player</code> / <code>girlfriend</code>）。想直接用 CNE 原版 <code>qt.xml</code>，把文件改名成目标 id 即可，内容不用动。</p>
+      <pre><code>&lt;?xml version="1.0" encoding="utf-8"?&gt;
+&lt;!DOCTYPE codename-engine-character&gt;
+&lt;character sprite="QT" asset="cne/characters/cne-qt/QT" icon="cne-qt"
+           scale="0.9" flipX="false" antialiasing="false"
+           holdTime="4" interval="4" x="0" y="0" camx="0" camy="0"&gt;
+  &lt;anim name="idle" anim="QT idle" x="0" y="0" loop="true" fps="24"/&gt;
+  &lt;anim name="singLEFT" anim="QT left" x="0" y="0" fps="24"/&gt;
+  &lt;anim name="singDOWN" anim="QT down" x="0" y="0" fps="24"/&gt;
+  &lt;anim name="singUP" anim="QT up" x="0" y="0" fps="24"/&gt;
+  &lt;anim name="singRIGHT" anim="QT right" x="0" y="0" fps="24"/&gt;
+&lt;/character&gt;</code></pre>
+      <p>根节点必须是 <code>&lt;character&gt;</code> 或 <code>&lt;char&gt;</code>，否则整份文件判失败（返回 null，回落 JSON）。</p>
+      <table>
+        <thead><tr><th>属性</th><th>映射</th><th>备注</th></tr></thead>
+        <tbody>
+          <tr><td><code>sprite</code></td><td><code>assetPath</code> = <code>characters/&lt;sprite&gt;</code></td><td>CNE 的默认拼法</td></tr>
+          <tr><td><code>asset</code></td><td><code>assetPath</code>（直接覆盖）</td><td><strong>本项目扩展属性</strong>，CNE 原版没有。用来指到 <code>shared/images/</code> 下的实际路径</td></tr>
+          <tr><td><code>icon</code></td><td><code>healthIcon.id</code></td><td>缺省回落 sprite，再回落角色 id</td></tr>
+          <tr><td><code>scale</code></td><td><code>scale</code></td><td>缺省 1</td></tr>
+          <tr><td><code>flipX</code></td><td><code>flipX</code></td><td>字符串比较 <code>"true"</code></td></tr>
+          <tr><td><code>antialiasing</code></td><td><code>isPixel</code></td><td><code>"false"</code> → <code>isPixel = true</code>（注意是反的）</td></tr>
+          <tr><td><code>holdTime</code></td><td><code>singTime</code></td><td>单位是<strong>步</strong>，缺省 4</td></tr>
+          <tr><td><code>interval</code></td><td><code>danceEvery</code> = <code>interval / 4</code></td><td>CNE 用步，V-Slice 用拍；4 步 = 1 拍</td></tr>
+          <tr><td><code>x</code> / <code>y</code></td><td><code>offsets</code></td><td>全局位移</td></tr>
+          <tr><td><code>camx</code> / <code>camy</code></td><td><code>cameraOffsets</code></td><td>角色专属镜头偏移</td></tr>
+        </tbody>
+      </table>
+
+      <h3><code>&lt;anim&gt;</code></h3>
+      <table>
+        <thead><tr><th>属性</th><th>映射</th><th>缺省</th></tr></thead>
+        <tbody>
+          <tr><td><code>name</code></td><td>动画名（<code>idle</code> / <code>singLEFT</code> …）</td><td>必填，空的跳过</td></tr>
+          <tr><td><code>anim</code></td><td><code>prefix</code>（图集帧标签）</td><td>缺省等于 <code>name</code></td></tr>
+          <tr><td><code>x</code> / <code>y</code></td><td><code>offsets</code></td><td>0,0</td></tr>
+          <tr><td><code>loop</code></td><td><code>looped</code></td><td><code>idle</code> 和 <code>dance</code> 无条件为 true</td></tr>
+          <tr><td><code>fps</code></td><td><code>frameRate</code></td><td>24</td></tr>
+          <tr><td><code>flipX</code> / <code>flipY</code></td><td>同名字段</td><td>false</td></tr>
+        </tbody>
+      </table>
+      <p>为什么 <code>idle</code>/<code>dance</code> 强制循环：CNE 是在 <code>playAnim()</code> 的时候才决定循不循环，XML 里通常根本不写 <code>loop</code>。不补这个默认值，角色会唱完一次就定住。</p>
+      <p>一个 <code>&lt;anim&gt;</code> 都没有 → 整份 XML 判失败。起始动画取 <code>idle</code>，没有 <code>idle</code> 就取第一条。</p>
+    </section>
+
+    <section class="doc" id="script">
+      <h2><span class="num">06</span>舞台脚本 API</h2>
+      <p>路径 <code>assets/data/cne/stages/&lt;舞台id&gt;.hx</code>。跟 XML 同名同目录，CNE 那条「xml 配同名 hx」的规则不变，只是整体挪进了 <code>data/cne/</code>。</p>
+      <p>宿主是 hscript 解释器，<strong>不是</strong> CNE 的 <code>Script</code> 类体系：没有 <code>Script.create()</code>、没有 <code>ModState</code>、没有 Fox 3D。</p>
+
+      <h3>注入的符号</h3>
+      <table>
+        <thead><tr><th>类别</th><th>符号</th></tr></thead>
+        <tbody>
+          <tr><td>Haxe 标准库</td><td><code>Std</code> <code>Math</code> <code>StringTools</code> <code>Reflect</code> <code>Json</code> <code>Type</code> <code>Date</code></td></tr>
+          <tr><td>Flixel</td><td><code>FlxG</code> <code>FlxSprite</code> <code>FlxTween</code> <code>FlxEase</code> <code>FlxColor</code> <code>FlxPoint</code> <code>FlxTimer</code></td></tr>
+          <tr><td>游戏</td><td><code>Conductor</code> <code>PlayState</code> <code>stage</code> <code>game</code></td></tr>
+          <tr><td>角色</td><td><code>dad</code> <code>opponent</code>（同一个）<code>boyfriend</code> <code>girlfriend</code></td></tr>
+          <tr><td>时钟</td><td><code>curStep</code> <code>curBeat</code> <code>elapsed</code></td></tr>
+        </tbody>
+      </table>
+      <p><code>game</code> 是 V-Slice 的 <code>PlayState</code> 实例，<strong>字段名跟 CNE 不完全一样</strong>。脚本里写 CNE 专有的字段（比如 <code>game.modchartSprites</code>）会抛错，宿主捕获后<strong>停用这条脚本</strong>，不会崩游戏，但后半段逻辑全部消失。</p>
+
+      <h3>回调</h3>
+      <table>
+        <thead><tr><th>回调</th><th>签名</th><th>触发点</th></tr></thead>
+        <tbody>
+          <tr><td><code>onCreate()</code></td><td>无参</td><td>首次 update 之前懒加载，只跑一次</td></tr>
+          <tr><td><code>onUpdate(elapsed)</code></td><td><code>Float</code></td><td><code>Stage.onUpdate</code> 每帧</td></tr>
+          <tr><td><code>onStepHit(step)</code></td><td><code>Int</code></td><td><code>Stage.onStepHit</code></td></tr>
+          <tr><td><code>onBeatHit(beat)</code></td><td><code>Int</code></td><td><code>Stage.onBeatHit</code></td></tr>
+          <tr><td><code>onDestroy()</code></td><td>无参</td><td><code>Stage.kill()</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>按需启用</h3>
+      <p>宿主在加载时就把「这条脚本实现了哪几个回调」记成五个布尔量，没实现的回调<strong>连解释器都不进</strong>，只做一次判空返回。一个只有 <code>onBeatHit</code> 的脚本，每帧开销是零。</p>
+      <ul>
+        <li>脚本一个回调都没写 → 直接不挂宿主，等于文件不存在；</li>
+        <li>解析失败 → 打一条 <code>WARN</code>，脚本不挂，舞台照常显示；</li>
+        <li>运行中抛错 → 置 <code>failed</code>，此后所有回调永久空转（<strong>单向</strong>，不会自己恢复）。</li>
+      </ul>
+
+      <h3>角色代理（CneCharProxy）</h3>
+      <p><code>dad</code>/<code>boyfriend</code>/<code>girlfriend</code> 不是 <code>BaseCharacter</code> 本身，是包装。可用成员：</p>
+      <table>
+        <thead><tr><th>成员</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>playAnim(name, forced?, reverse?, startFrame?)</code></td><td>方法</td><td>接 <code>BaseCharacter.playAnimation</code>，CNE 的写法能直接抄</td></tr>
+          <tr><td><code>dance()</code></td><td>方法</td><td>触发一次待机动画</td></tr>
+          <tr><td><code>getAnimName()</code></td><td>方法</td><td><strong>占位</strong>，永远返回空串——宿主不追踪动画名</td></tr>
+          <tr><td><code>x</code> <code>y</code> <code>alpha</code> <code>angle</code></td><td>Float 读写</td><td>直通</td></tr>
+          <tr><td><code>visible</code> <code>flipX</code></td><td>Bool 读写</td><td>直通</td></tr>
+        </tbody>
+      </table>
+      <p>代理对象<strong>每次回调前重建</strong>，所以别在 <code>onCreate</code> 里把 <code>dad</code> 存到脚本变量里留着后面用——那个句柄指向的还是同一个角色，能用，但别对它的 <code>x</code> 做增量缓存。</p>
+
+      <h3>一个能跑的样板</h3>
+      <pre><code>var t = 0.0;
+var floorSpr = null;
+
+function onCreate() {
+  floorSpr = new FlxSprite(-200, 600);
+  floorSpr.makeGraphic(1400, 200, 0xFF1B2233);
+  stage.add(floorSpr);
+  trace("stage script ready: " + stage.stageName);
+}
+
+function onBeatHit(beat) {
+  if (beat % 2 == 0) dad.playAnim("singUP", true);
+  else dad.dance();
+  FlxTween.tween(dad, {angle: (beat % 2 == 0 ? 2 : -2)}, 0.2,
+    {ease: FlxEase.quadOut, onComplete: function(_) dad.angle = 0;});
+}
+
+function onUpdate(elapsed) {
+  t += elapsed;
+  if (floorSpr != null) floorSpr.alpha = 0.85 + Math.sin(t * 2) * 0.1;
+}</code></pre>
+      <div class="note warn">
+        <b>hscript 的语法边界</b>
+        <code>parser.allowTypes</code> / <code>allowMetadata</code> 开着，但宏、模式匹配、<code>using</code>、自定义 <code>import</code> 都不支持。看见 <code>Unexpected ...</code> 就先怀疑语法，别怀疑路径。
+      </div>
+    </section>
+
+    <section class="doc" id="state">
+      <h2><span class="num">07</span>状态重定向 API</h2>
+      <p>CNE 模组用 <code>modpack.ini</code> 换界面。这个引擎不认识「状态名 → 类名」的反射切换，所以做法是：把 39 处<strong>单行无参</strong>的 <code>FlxG.switchState</code> 包一层。</p>
+      <pre><code>[StateRedirects]
+FreeplayState=myFreeplay
+MainMenuState=myMainMenu
+
+[StateRedirects.force]
+MainMenuState=myMainMenu</code></pre>
+      <p>读的是模组文件系统里的 <code>data/config/modpack.ini</code>，只解析一次。规则：<code>[StateRedirects]</code> 先到先得，<code>[StateRedirects.force]</code> 覆盖同名键；值两边的引号会被剥掉。</p>
+
+      <h3>四级判定</h3>
+      <ol>
+        <li><strong>保护名单</strong> — <code>ResultState</code>、<code>OptionsState</code>、<code>SaveOptionsState</code>、<code>OptionsSubState</code> 永远走 V-Slice，规则里写了也没用（结算、设置不许被接管）；</li>
+        <li><strong>V-Slice 侧有同名类</strong> — <code>Type.resolveClass(目标)</code> 命中就直接实例化，CNE 侧不再查；</li>
+        <li><strong>CNE 侧有脚本</strong> — <code>data/states/&lt;目标&gt;.hx</code> 或 <code>.hxc</code> 存在 → 交给 <code>CneScriptedState</code>，V-Slice 原界面不创建；</li>
+        <li><strong>都没有</strong> — 原样返回，打一条 <code>WARN</code>。</li>
+      </ol>
+      <p>这条链的意图是：<strong>有 V-Slice 实现就不查 CNE；CNE 有脚本就不查 V-Slice</strong>。两套界面不会同时出现在一个状态上。</p>
+
+      <h3>脚本状态的注入表</h3>
+      <p>比舞台脚本多三样东西，少了角色：</p>
+      <table>
+        <thead><tr><th>符号</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>state</code></td><td>当前 <code>MusicBeatState</code> 实例</td></tr>
+          <tr><td><code>add(obj)</code> / <code>remove(obj, splice?)</code></td><td>往状态上挂/摘对象</td></tr>
+          <tr><td><code>switchState(next)</code></td><td><strong>只接受 <code>FlxState</code> 实例</strong>，不接受类名</td></tr>
+          <tr><td><code>FlxText</code></td><td>菜单必然会用，单独注入（舞台脚本没有）</td></tr>
+          <tr><td><code>Conductor</code> <code>curStep</code> <code>curBeat</code></td><td>与舞台脚本一致</td></tr>
+        </tbody>
+      </table>
+      <p>回调同样是 <code>onCreate / onUpdate / onStepHit / onBeatHit / onDestroy</code>。</p>
+      <pre><code>var title = null;
+
+function onCreate() {
+  FlxG.camera.bgColor = 0xFF07080C;
+  title = new FlxText(0, 240, FlxG.width, "MY FREEPLAY", 48);
+  title.alignment = "center";
+  add(title);
+}
+
+function onUpdate(elapsed) {
+  title.y = 240 + Math.sin(Conductor.instance.songPosition / 400) * 6;
+}
+
+function onBeatHit(beat) {
+  if (beat % 4 == 0) switchState(new funkin.ui.mainmenu.MainMenuState());
+}</code></pre>
+      <div class="note warn">
+        <b>没被包住的口子</b>
+        带参数构造（<code>switchState(() -&gt; new ResultState({...}))</code>）和 <code>openSubState(...)</code> 没进包装层，写了重定向也不生效。这是已知缺口，不是配置问题。
+      </div>
+    </section>
+
+    <section class="doc" id="switch">
+      <h2><span class="num">08</span>总开关</h2>
+      <p><code>Preferences → CNE Compat</code>，默认开。存进存档的 <code>options.cneCompat</code>，所以重启后还是上次的状态。</p>
+      <table>
+        <thead><tr><th>关掉后</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>舞台 XML</td><td><code>CneStageXml.applyTo()</code> 立即返回 false，舞台用 JSON</td></tr>
+          <tr><td>角色 XML</td><td><code>CneCharXml.buildFor()</code> 返回 null，回落 JSON</td></tr>
+          <tr><td>舞台脚本</td><td><code>CneScriptHost.create()</code> 返回 null</td></tr>
+          <tr><td>状态重定向</td><td><code>CneStateRedirect.wrap()</code> 原样返回工厂</td></tr>
+        </tbody>
+      </table>
+      <p>四个入口都是<strong>每次调用时现查</strong> <code>Preferences.cneCompat</code>，不是启动时缓存一个布尔量。所以关掉之后，<strong>下一首歌、下一次切状态就生效</strong>，不用重启。</p>
+      <p>只有一处不即时：当场已经在跑的那个舞台脚本，<code>onUpdate</code> 已经挂在 <code>Stage</code> 上，要等这首歌唱完、<code>Stage.kill()</code> 才散。</p>
+      <div class="note tip">
+        <b>排查用法</b>
+        崩了、位置不对、界面空白——先关这个开关。关掉后正常 = CNE 层的问题；关掉后还崩 = 引擎本体或缺资源。这是一秒钟就能做完的二分。
+      </div>
+    </section>
+
+    <section class="doc" id="events">
+      <h2><span class="num">09</span>事件层现状</h2>
+      <p><code>CneCompatModule</code>（<code>MODULE_ID = "CNE_COMPAT"</code>，优先级 900）已经按 V-Slice 的 Module 身份挂在引擎里，钩了这些事件：</p>
+      <table>
+        <thead><tr><th>V-Slice 事件</th><th>转发到</th></tr></thead>
+        <tbody>
+          <tr><td><code>onSongStart</code></td><td><code>context.songStart()</code></td></tr>
+          <tr><td><code>onSongEvent</code></td><td><code>CneLegacyEvents.apply(kind, value, context)</code></td></tr>
+          <tr><td><code>onBeatHit</code></td><td>舞台道具的 <code>onbeat</code> 节点按 <code>interval</code>/<code>offset</code> 派发</td></tr>
+          <tr><td><code>onNoteHit</code> / <code>onNoteMiss</code> / <code>onNoteHoldDrop</code></td><td><code>context.noteHook()</code></td></tr>
+          <tr><td><code>onPause</code> / <code>onResume</code> / <code>onGameOver</code> / <code>onSubStateOpenEnd</code></td><td><code>context.noteHook()</code></td></tr>
+        </tbody>
+      </table>
+      <p><code>CneLegacyEvents</code> 认得的事件名：<code>Camera Movement</code>、<code>BPM Change</code>、<code>Time Signature Change</code>、<code>Alt Animation Toggle</code>、<code>Character Change</code>/<code>Character Swap</code>、<code>Camera Zoom</code>/<code>Add Camera Zoom</code>/<code>Camera Position</code>/<code>Camera Flash</code>/<code>Camera Flashe</code>/<code>Camera Bop</code>，其余一律走 <code>unknownEvent</code>。</p>
+      <div class="note warn">
+        <b>当前的真相</b>
+        <code>context</code> 字段<strong>没有任何地方注入</strong>，仍是 <code>null</code>。所以这一整层现在是空转：事件钩子挂上了，但每个都第一行判空返回。别把模组行为寄托在它上面，写舞台脚本更实在。
+      </div>
+    </section>
+
+    <section class="doc" id="errors">
+      <h2><span class="num">10</span>排错表</h2>
+      <table>
+        <thead><tr><th>症状</th><th>真实原因</th></tr></thead>
+        <tbody>
+          <tr><td><code>Could not find stage data for stage id: X</code></td><td>既没有 <code>data/stages/X.json</code>，也没有 <code>data/cne/stages/X.xml</code>。文件名对不上 <code>playData.stage</code> 也是这个报错</td></tr>
+          <tr><td><code>Mod Outdated: built for v1.0.0</code></td><td>模组的 <code>_polymod_meta.json</code> 写的 <code>apiVersion</code> 跟引擎 0.8.7 不匹配</td></tr>
+          <tr><td>舞台出来了但角色位置偏</td><td>XML 没被打上 <code>positionBasis = "cne"</code>（通常是文件名不匹配，走了 JSON），或 <code>x/y</code> 里混进了 feet 坐标</td></tr>
+          <tr><td>角色是白方块 / 不显示</td><td><code>asset</code>／<code>sprite</code> 指到的图集不存在。<code>sprite="QT"</code> 会拼成 <code>characters/QT</code>，和 <code>shared/images/</code> 的实际结构对不上</td></tr>
+          <tr><td>角色唱一次就定住</td><td>XML 里没有 <code>idle</code> 动画，或动画名写成了 <code>Idle</code>（大小写敏感）</td></tr>
+          <tr><td>完全没有 <code>[CNE]</code> 日志</td><td>开关关着，或脚本是空文件／一个回调都没写（这种情况故意不挂宿主）</td></tr>
+          <tr><td>脚本跑一半就不动了</td><td>中途抛错被捕获，<code>failed = true</code> 永久停用。日志里有一条 <code>WARN: CNE 脚本 xxx() 执行出错</code></td></tr>
+          <tr><td><code>[StateRedirects]</code> 不生效</td><td>状态名不在 39 处包装范围内；或在保护名单里；或目标是 <code>.hxc</code>（解释器解析不了）</td></tr>
+          <tr><td>人声没有</td><td><code>songs/&lt;歌&gt;/Voices.ogg</code> 缺失。metadata 里 <code>playerVocals</code>/<code>opponentVocals</code> 留空数组时靠它兜底</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="doc" id="limits">
+      <h2><span class="num">11</span>硬限制清单</h2>
+      <ul>
+        <li><strong>没有 <code>.hxc</code> 解释器</strong> — Polymod 类语法进不了 hscript，判失败交还原生状态。</li>
+        <li><strong>没包装 <code>openSubState</code></strong> — 子状态切换拦不住。</li>
+        <li><strong>没包装带参构造的 <code>switchState</code></strong> — 只认单行无参的工厂闭包。</li>
+        <li><strong>没有 3D / ModState / 自定义 GameOver</strong> — CNE 那套类在 V-Slice 里没有对应物。</li>
+        <li><strong>角色代理不追踪动画名</strong> — <code>getAnimName()</code> 恒返回空串。</li>
+        <li><strong>事件层未接</strong> — <code>CneCompatModule.context</code> 恒为 null。</li>
+        <li><strong>曲目多格式扫描未做</strong> — CNE 的 <code>meta.json</code> + <code>charts/*.json</code> 不能被 <code>SongRegistry</code> 直接吃，还得先转 metadata。</li>
+        <li><strong>舞台 props 整组替换</strong> — XML 一旦声明 props，JSON 里的道具表作废。</li>
+      </ul>
+      <p>这些不是「还没发现怎么修」，是明确划掉的边界：每一条都对应一次做不通或做下来不划算的尝试。</p>
+    </section>
+  </main>
+</div>
+
+<footer>
+  独立分册，与主手册的七个部分物理分离：主手册讲 CNE 本体，这一册只讲融合层接口。
+  <a href="../index.html">← 回到《CODENAME ENGINE // 拆解手册》</a>
+</footer>
+
+</body>
+</html>

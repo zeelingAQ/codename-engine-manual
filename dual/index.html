@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>双系统 // 单进程跑两套引擎</title>
+<meta name="description" content="v-slice-codename-engine 双系统分册：为什么放弃翻译层、单进程双系统的架构、CNE 整树纳管的编译地基、依赖事实、编译期依次暴露的坑、当前验证状态。">
+<meta name="theme-color" content="#06070b">
+<link rel="icon" href="../assets/img/icon.png">
+<style>
+:root{
+  --bg:#06070b;--bg-2:#0a0d14;--panel:#0f131c;--panel-2:#131926;
+  --line:#1d2534;--line-2:#2a3648;--text:#e9eef8;--text-2:#b8c3d6;
+  --dim:#7d8a9f;--dim-2:#5b6678;
+  --purple:#c24b99;--cyan:#38d9f2;--green:#57ef5f;--red:#ff4f61;--yellow:#ffd447;--blue:#6f8cff;
+  --rad:14px;--rad-sm:8px;
+  --sans:"PingFang SC","HarmonyOS Sans SC","Source Han Sans SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono","Cascadia Mono",ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --topbar-h:62px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--topbar-h) + 20px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15.5px;line-height:1.85;letter-spacing:.1px}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.topbar{position:sticky;top:0;z-index:50;height:var(--topbar-h);display:flex;align-items:center;gap:14px;
+  padding:0 22px;background:rgba(6,7,11,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none}
+.brand img{width:28px;height:28px;border-radius:7px}
+.brand b{font-family:var(--mono);font-size:12.5px;letter-spacing:1.6px;display:block;line-height:1.3}
+.brand small{display:block;font-size:11px;color:var(--dim);letter-spacing:.6px}
+.spacer{flex:1}
+.tag{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--dim);
+  border:1px solid var(--line-2);border-radius:999px;padding:4px 10px}
+.tag b{color:var(--purple)}
+
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:34px;max-width:1280px;margin:0 auto;padding:34px 24px 100px}
+@media (max-width:1000px){.wrap{grid-template-columns:1fr}.toc{position:static!important;max-height:none!important}}
+
+.toc{position:sticky;top:calc(var(--topbar-h) + 28px);align-self:start;max-height:calc(100vh - var(--topbar-h) - 56px);overflow:auto;
+  border:1px solid var(--line);border-radius:var(--rad);background:var(--panel);padding:16px 14px}
+.toc h4{margin:0 0 10px;font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--dim-2);font-weight:600}
+.toc ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.toc li{counter-increment:s;margin:2px 0}
+.toc a{display:flex;gap:9px;padding:6px 8px;border-radius:var(--rad-sm);color:var(--text-2);font-size:13.5px}
+.toc a::before{content:counter(s,decimal-leading-zero);font-family:var(--mono);font-size:11px;color:var(--dim-2);padding-top:2px}
+.toc a:hover{background:var(--panel-2);color:var(--text);text-decoration:none}
+
+.hero{border:1px solid var(--line);border-radius:var(--rad);background:linear-gradient(180deg,var(--panel-2),var(--panel));padding:30px 30px 26px;margin-bottom:30px}
+.hero .kicker{font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--purple)}
+.hero h1{margin:10px 0 12px;font-size:30px;line-height:1.35;letter-spacing:-.3px}
+.hero p{margin:0;color:var(--text-2);font-size:14.5px}
+.hero .meta{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.hero .meta span{font-family:var(--mono);font-size:11px;color:var(--dim);border:1px solid var(--line-2);border-radius:999px;padding:3px 10px}
+
+section.doc{padding-top:26px;border-top:1px solid var(--line);margin-top:34px}
+section.doc:first-of-type{border-top:0;margin-top:0}
+h2{font-size:21px;margin:0 0 6px;letter-spacing:-.2px}
+h2 .num{font-family:var(--mono);font-size:12px;color:var(--purple);letter-spacing:2px;display:block;margin-bottom:6px}
+h3{font-size:15.5px;margin:26px 0 8px;color:var(--text);font-family:var(--mono);letter-spacing:.4px}
+h3::before{content:"// ";color:var(--dim-2)}
+p{color:var(--text-2)}
+strong{color:var(--text);font-weight:600}
+code{font-family:var(--mono);font-size:12.8px;background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--cyan)}
+pre{margin:14px 0;background:var(--bg-2);border:1px solid var(--line);border-left:3px solid var(--purple);
+  border-radius:var(--rad-sm);padding:15px 17px;overflow:auto}
+pre code{background:none;border:0;padding:0;color:var(--text-2);font-size:12.6px;line-height:1.75;white-space:pre}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.6px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--dim);font-weight:600;border-bottom-color:var(--line-2)}
+td code{font-size:12.2px}
+tbody tr:hover{background:var(--panel)}
+ul,ol{color:var(--text-2);padding-left:22px}
+li{margin:5px 0}
+
+.note{border:1px solid var(--line);border-left:3px solid var(--cyan);background:var(--panel);border-radius:var(--rad-sm);padding:12px 15px;margin:14px 0;font-size:14px;color:var(--text-2)}
+.note.warn{border-left-color:var(--red)}
+.note.tip{border-left-color:var(--green)}
+.note b{font-family:var(--mono);font-size:11px;letter-spacing:1.4px;display:block;margin-bottom:4px;color:var(--dim)}
+.note.warn b{color:var(--red)}.note.tip b{color:var(--green)}
+
+footer{max-width:1280px;margin:0 auto;padding:26px 24px 60px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+footer a{color:var(--text-2)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="../index.html">
+    <img src="../assets/img/icon.png" alt="">
+    <span><b>DUAL SYSTEM</b><small>SINGLE PROCESS · 双系统分册</small></span>
+  </a>
+  <div class="spacer"></div>
+  <span class="tag">引擎 <b>0.8.7</b> · 补丁 0018</span>
+  <a class="tag" href="../index.html">← 回到拆解手册</a>
+</header>
+
+<div class="wrap">
+  <nav class="toc">
+    <h4>CONTENTS</h4>
+    <ol>
+      <li><a href="#why">为什么放弃翻译层</a></li>
+      <li><a href="#arch">目标架构</a></li>
+      <li><a href="#ground">编译地基（A 批）</a></li>
+      <li><a href="#deps">依赖事实</a></li>
+      <li><a href="#pits">依次暴露的坑</a></li>
+      <li><a href="#state">当前状态</a></li>
+      <li><a href="#open">边界与待决</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <div class="hero">
+      <div class="kicker">ONE PROCESS · TWO ENGINES</div>
+      <h1>双系统分册</h1>
+      <p>一个安装包里同时跑 V-Slice 0.8.7 与 Codename Engine：一份 native、一份 flixel/openfl/lime、两套 State，启动时按模组格式选入口。这一册记录的是<strong>为什么走这条路</strong>，以及把 CNE 363 个类搬进引擎后在 CI 里逐个撞出来的工程事实。</p>
+      <div class="meta"><span>补丁 0001–0018</span><span>CNE 类 363 / import.hx 59</span><span>Windows + Android</span><span>2026-12</span></div>
+    </div>
+
+    <section class="doc" id="why">
+      <h2><span class="num">01</span>为什么放弃翻译层</h2>
+      <p>第一版思路是「不给 CNE 写代码，只给它读资源」：把 <code>data/cne/</code> 下的 XML 翻译成 V-Slice 的 <code>CharacterData</code> / 舞台数据，再用官方 <code>BaseCharacter</code> 演出来。这条路线在角色位置上是结构性错误的，不是精度问题。</p>
+
+      <h3>偏移的实测数据</h3>
+      <p>CNE 的角色 XML 里，<strong>每个动画自己带一组 <code>x</code>/<code>y</code></strong>（用于动画帧之间的对位），而 V-Slice 的相机焦点与初始站位按另一套规则算。翻译层把 per-anim 偏移塞进 <code>offsets</code> 是能填的（<code>CneCharXml.hx:165</code>、<code>BaseCharacter.hx:191</code> 的 <code>globalOffsets</code>），但两套规则叠在一起，角色整体的站位仍然对不上。</p>
+      <table>
+        <thead><tr><th>角色</th><th>x 跨度（px）</th><th>y 跨度（px）</th></tr></thead>
+        <tbody>
+          <tr><td><code>cne-qt</code></td><td>−82 ~ +25（107）</td><td>−303 ~ −179（124）</td></tr>
+          <tr><td><code>cne-kb</code></td><td>−16 ~ +428（444）</td><td>−5 ~ +270（275）</td></tr>
+          <tr><td><code>cne-bf</code></td><td>−48 ~ +289（337）</td><td>−50 ~ +270（320）</td></tr>
+          <tr><td><code>cne-gf</code></td><td>−51 ~ +100（151）</td><td>+275 ~ +315（40）</td></tr>
+        </tbody>
+      </table>
+      <p>跨度最大 444px、320px —— 这不是"差几个像素"，是同一首歌里不同动画的基准点完全不在一个坐标系。翻译层只能在"某个动画对齐"和"全部错位"之间选，不可能全对。</p>
+
+      <div class="note warn">
+        <b>结论</b>
+        偏移必须靠 CNE 自己的 <code>Character</code> 与 <code>PlayState</code> 真跑起来才消失。任何"校准补丁"只能对某一份模组、某个动画集合有效，换模组即作废，所以没有做。
+      </div>
+
+      <h3>已否决的三条替代路线</h3>
+      <ul>
+        <li>双包（两个安装包）：用户明确否掉 —— "还不如下官方引擎"。</li>
+        <li>外壳 + 两内核 + 启动器：本质是 NF 那种多引擎启动器，否掉。</li>
+        <li>改模组 XML 迁就引擎、或做 <code>vslice2cne</code> 坐标换算工具：等于把移植成本转给使用者，否掉。</li>
+      </ul>
+    </section>
+
+    <section class="doc" id="arch">
+      <h2><span class="num">02</span>目标架构</h2>
+      <p>单进程、单份 native、单份 flixel/openfl/lime，一个可执行文件里两套 State 并存。启动时探测模组格式，决定进哪一套：</p>
+      <pre><code>Funkin 启动
+  └─ modpack/_polymod_meta.json 探 api_version + 是否存在 data/cne/
+       ├─ 命中 CNE 模组 → funkin.game.PlayState（CNE 版）
+       │                    舞台 / 角色 / 谱面全走 CNE 逻辑
+       └─ 否则           → V-Slice 原生 PlayState（官方行为不变）
+
+共用：一份 hxcpp native、一份 flixel 库（flixel-unified）、一份 lime/openfl</code></pre>
+
+      <table>
+        <thead><tr><th>层</th><th>归属</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>native / lime / openfl</td><td>FunkinCrew 官方版本</td><td>不换库，CNE 侧适配到这套 API</td></tr>
+          <tr><td>flixel</td><td>自建 <code>flixel-unified</code></td><td>基线 <code>141f23c</code>（hmm.json pin），补 CNE 需要的 API</td></tr>
+          <tr><td>游戏逻辑</td><td>两套并存</td><td><code>funkin.game.PlayState</code>（CNE）与官方 PlayState 按入口分派</td></tr>
+          <tr><td>资源</td><td>共用</td><td><code>data/cne/</code> 与官方 <code>data/</code> 并列读取</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note tip">
+        <b>为什么不是"合并成一个"</b>
+        合并意味着逐步抹平两套行为差异（判定窗口、相机、事件、脚本宿主），任何一处抹平都会让某一侧行为漂移。两套 State 并存是"移植时看差别"这个用途下唯一不丢信息的做法。
+      </div>
+    </section>
+
+    <section class="doc" id="ground">
+      <h2><span class="num">03</span>编译地基（A 批）</h2>
+      <p>A 批要解决的不是"写逻辑"，而是<strong>让 363 个 CNE 类能在同一棵源码树里编译通过</strong>。这一步撞出两个硬约束：</p>
+
+      <h3>约束一：<code>import.hx</code> 是全局注入</h3>
+      <p>CNE 的 <code>funkin/import.hx</code> 引入了 <code>funkin.game.PlayState</code>、<code>funkin.backend.system.Main</code>、<code>funkin.menus.ui.Alphabet</code> 等。只要把这份 import 合并进引擎，任何一处引用 CNE 类都会把整棵 363 类拉进编译，无法"少拷几个文件"分批。</p>
+      <p>做法：把全局注入<strong>按目录拆成 59 份 <code>import.hx</code></strong>（每个含 <code>.hx</code> 的 CNE 目录一份），游戏组 4 条用 <code>#if CNE_GAME</code> 隔离。CNE 原仓库自带的两份（<code>funkin/editors/import.hx</code>、<code>funkin/options/categories/import.hx</code>）先恢复原版再叠加。</p>
+
+      <h3>约束二：<code>include('funkin', true)</code> 强制全包</h3>
+      <pre><code>project.hxp:1066
+addHaxeMacro("include('funkin', true, [...])");
+// 注释原文：Forcibly include all Funkin' classes in builds.
+// This prevents classes that are unused by the base game from being unavailable to HScript</code></pre>
+      <p>这行的初衷是让 HScript 能反射到任何 funkin 类。CNE 类搬进来后，它们全部被强制编译，<strong>缺一个依赖就红一次，而编译器一次只报第一个</strong>。这就是"连推六次、每次不同错"的真正原因。</p>
+      <p>修法（补丁 0018）：把 CNE 新增的六个目录加进 include 的排除表 ——</p>
+      <ul>
+        <li><code>funkin.backend.*</code></li>
+        <li><code>funkin.game.*</code></li>
+        <li><code>funkin.menus.*</code></li>
+        <li><code>funkin.editors.*</code></li>
+        <li><code>funkin.options.*</code></li>
+        <li><code>funkin.savedata.*</code></li>
+      </ul>
+      <p>V-Slice 原始 funkin 子目录（<code>api</code>/<code>audio</code>/<code>data</code>/<code>effects</code>/<code>external</code>/<code>graphics</code>/<code>group</code>/<code>input</code>/<code>mobile</code>/<code>modding</code>/<code>play</code>/<code>save</code>/<code>ui</code>/<code>util</code>）不动。排除后只按真实引用链编。</p>
+
+      <h3>Overlay 机制</h3>
+      <p>CNE 类树不进 fork 本身，而是放在 overlay 仓：<code>repo-user</code>（Windows，main）与 <code>repo-mobile</code>（Android，full-build）。CI 先 clone 官方源并 pin 到 <code>309c0aa</code>，再整树拷 overlay 的 <code>source/</code>，最后按 <code>patches/0001–0018</code> 打补丁。</p>
+      <div class="note warn">
+        <b>踩过的坑</b>
+        Android 侧原先只拷 <code>funkin/cne</code> 一个目录，导致两端类树不同步；已改为 <code>find … -name "*.hx"</code> 整树拷贝（432 个文件），与 PC 侧逻辑对齐。
+      </div>
+    </section>
+
+    <section class="doc" id="deps">
+      <h2><span class="num">04</span>依赖事实</h2>
+      <table>
+        <thead><tr><th>库</th><th>来源</th><th>为什么不能用 haxelib</th></tr></thead>
+        <tbody>
+          <tr><td><code>hscript-improved</code></td><td>git · CodenameCrew，<code>8eb7e4b</code>（codename-dev）</td><td>CNE 的 <code>MultiThreadedScript</code> 要 <code>IHScriptCustomBehaviour</code>，haxelib 的 hscript 2.5.0 没有</td></tr>
+          <tr><td><code>hxWebSockets</code></td><td>git · ianharrigan，<code>264e1a6</code></td><td>haxelib 上只有 <strong>1.4.0</strong>，CNE 写的是 5.0.0 —— 版本根本不存在</td></tr>
+          <tr><td><code>flixel</code></td><td><code>zeelingAQ/flixel-unified</code> · <code>04bbb0c</code></td><td>基线 <code>141f23c</code>；补了 <code>FlxAnimationController.onPlay/onFinishEnd</code>、重写 <code>FlxLayer</code></td></tr>
+        </tbody>
+      </table>
+      <div class="note">
+        <b>库不要乱 pin</b>
+        首版 flixel-unified 从 funkinc 仓库<em>最新提交</em> <code>93fb158</code> 建，编出来 <code>FlxDrawBaseItem.hx:7 Type not found : openfl.display3D.Context3DBlendTarget</code> —— 那个类在 openfl <code>74a5190</code> 里不存在。<strong>必须按 hmm.json pin 的 <code>141f23c</code> 建库</strong>，而"官方 CI 全红"是因为官方 workflow 装的是 haxelib 官方 openfl/lime，与本 fork 不匹配，与本库改动无关（已删除该 CI）。
+      </div>
+    </section>
+
+    <section class="doc" id="pits">
+      <h2><span class="num">05</span>依次暴露的坑</h2>
+      <p>因为 include 全包 + 一次只报第一个，A 批的错误是"排队"出现的。下面这张表是按实际 CI 结果整理的，每一个都是独立根因：</p>
+      <table>
+        <thead><tr><th>run</th><th>报错位置</th><th>真实根因 / 修法</th></tr></thead>
+        <tbody>
+          <tr><td>#86</td><td><code>funkin/backend/scripting/MultiThreadedScript.hx:3</code><br>Type not found : <code>hscript.IHScriptCustomBehaviour</code></td><td>haxelib 的 hscript 2.5.0 没这个接口 → 换 <code>hscript-improved</code></td></tr>
+          <tr><td>#87</td><td><code>funkin/graphics/FunkinShader.hx:19</code><br>Type not found : <code>openfl.utils.GLSLSourceAssembler</code></td><td>该类是 CNE 侧对 openfl 的扩展，V-Slice 没有 → 整段条件化</td></tr>
+          <tr><td>#88</td><td><code>funkin/cne/Charter.hx:8</code><br>Type not found : <code>flixel.sound.FlxSoundData</code></td><td>flixel 5.3 无此类 → 补一份 shim（功能降级，见第 07 节）</td></tr>
+          <tr><td>#89</td><td><code>funkin/backend/system/net/FunkinWebSocket.hx:11</code><br>Type not found : <code>hx.ws.Log</code></td><td>缺 <code>hxWebSockets</code> → 加依赖（第一版错写成 haxelib 5.0.0）</td></tr>
+          <tr><td>#91</td><td><code>Install libraries</code><br><code>No such version 5.0.0 for library hxWebSockets</code></td><td>haxelib 上只有 1.4.0 → 改 git 源 <code>ianharrigan@264e1a6</code></td></tr>
+          <tr><td>#93</td><td><code>hscript-improved/…/UsingHandler.hx:49</code><br><code>Class&lt;hscript.utils.UnsafeReflect&gt; has no field isFunction</code></td><td>overlay 里的同名 shim 因 <code>-cp</code> 优先级盖掉了库的真实现 → 删掉 <code>source/hscript/</code></td></tr>
+          <tr><td>#95</td><td><code>funkin/menus/ui/Alphabet.hx</code> 15 处<br><code>frameOffset</code> / <code>frameOffsetAngle</code> / <code>forceIsOnScreen</code></td><td>CNE 侧对 flixel 的私有扩展 → 三个字段搬进类内；<code>camera.flipX/flipY</code>、<code>shader.setCamSize</code> 直接去掉</td></tr>
+        </tbody>
+      </table>
+      <div class="note tip">
+        <b>流程纪律</b>
+        每一版都先在本地 Haxe 环境做类型预检（不开 <code>-D CNE_GAME</code> 会多出 62 个假的 <code>Options</code> 缺失错误；开了只剩真实的 31 行），确认只剩预期错误再推。直接从"改完就推"改成"本地过一遍再推"之后，单次往返从 40 分钟降到分钟级。
+      </div>
+    </section>
+
+    <section class="doc" id="state">
+      <h2><span class="num">06</span>当前状态</h2>
+      <p>A 批的目标是"整树在 CI 里编译通过"，截至这一版文档整理时：</p>
+      <table>
+        <thead><tr><th>项</th><th>事实</th></tr></thead>
+        <tbody>
+          <tr><td>Windows 最近一次绿</td><td><code>cbe24f3</code>（#85，整轮 28m55s，Compile 25m06s）—— 那是"翻译层 + dad/gf 修复"的版本，不含 A 批整树</td></tr>
+          <tr><td>A 批整树首次验证</td><td><code>ad6dfcb</code>（#95）：<code>Install libraries</code> 2m21s 通过、lime native 缓存命中 0s、Compile 进行中</td></tr>
+          <tr><td>Android 侧</td><td><code>ed2926c</code>（#32）：整树 432 文件 + hxWebSockets 改 git 源；上一版 #31 因旧 patch 又撞 5.0.0</td></tr>
+        </tbody>
+      </table>
+      <p>构建耗时构成（这是"能不能快"的唯一真实答案）：</p>
+      <ul>
+        <li><strong>lime native</strong>：缓存命中后 <strong>0–1 秒</strong>（key <code>lime-268dacf-hxcpp-0376e9b-cxx20-r1</code>，缓的是 <code>C:\w\libs\lime\git\ndll\Windows64</code>，约 9.8 MB）。早期那 12 分 50 秒已经不存在了。</li>
+        <li><strong>Install libraries</strong>：2–20 分钟，取决于是否复用 haxelib 缓存；改依赖版本会让这步重新全量。</li>
+        <li><strong>Compile（hxcpp）</strong>：20–25 分钟，是当前唯一的大头。它慢在 C++ 编译本身，不是 lime 也不是 Haxe 类型检查。</li>
+      </ul>
+      <div class="note">
+        <b>关于"能不能再快"</b>
+        能压的只有 hxcpp 的 <code>obj</code> 缓存（增量编译），但陈旧 obj 会导致链接期错误、且报错位置指向编译单元而不是源码行，风险是把"20 分钟确定失败"换成"25 分钟诡异失败"。所以默认不开，除非确定在连续小改同一批文件。
+      </div>
+    </section>
+
+    <section class="doc" id="open">
+      <h2><span class="num">07</span>边界与待决</h2>
+      <h3><code>FlxSoundData</code> 是降级实现</h3>
+      <p>为让 <code>Charter</code> 编过，补的 <code>source/flixel/sound/FlxSoundData.hx</code> 只满足类型签名，没有预解码与频谱数据。CNE 里依赖它的功能（波形预览、节拍可视化）在双系统下会静默退化。若后面要真做，需要单独建 <code>lime-unified</code> 层，而不是继续加 shim。</p>
+
+      <h3>双端同步是硬规则</h3>
+      <p>Windows（<code>repo-user</code> / main）与 Android（<code>repo-mobile</code> / full-build）的 <code>source/</code> 必须整树一致。任何一侧单独改类，另一端就会在下一轮 CI 里以"莫名其妙的类型缺失"暴露。改完 PC 侧必须重新整树拷到 mobile 侧再推。</p>
+
+      <h3>偏移什么时候消失</h3>
+      <p>不在 A 批。A 批只保证"能编"。偏移消失的前提是 B 批：入口分派接上、CNE 的 <code>PlayState</code> 真的被实例化并建舞台、<code>Character</code> 的 <code>centeredCamera</code> 与 per-anim 偏移由 CNE 自己算。在那之前，任何位置相关的现象都属预期内。</p>
+
+      <div class="note warn">
+        <b>不要做的三件事</b>
+        给单份模组写坐标校准补丁；改模组的 <code>data/cne</code> XML 来迁就引擎；在 <code>source/</code> 下放与库同包名的 shim（#93 就是这么红的）。
+      </div>
+    </section>
+
+    <footer>
+      <p>本册记录实现事实，不记录计划。数字取自 <code>zeelingAQ/v-slice-codename-engine</code> 与 <code>-mobile</code> 的 Actions 记录，行号对应当前 overlay 树。</p>
+      <p><a href="../index.html">← 拆解手册</a> · <a href="../vslice-cne/index.html">融合层 API 分册（翻译层阶段）</a></p>
+    </footer>
+  </main>
+</div>
+
+</body>
+</html>

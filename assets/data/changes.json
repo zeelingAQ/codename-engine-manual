@@ -1,12 +1,42 @@
 {
-  "generated": "2026-12-11",
+  "generated": "2026-12-12",
   "tool": "tools/diff-versions.py",
   "versions": [
+    {
+      "tag": "v1.6",
+      "date": "2026-12-12",
+      "title": "独立分册：单进程双系统",
+      "latest": true,
+      "stats": {
+        "added": 1,
+        "modified": 2,
+        "removed": 0,
+        "lines_added": 0,
+        "lines_removed": 0
+      },
+      "files": [
+        {
+          "path": "dual/index.html",
+          "status": "added",
+          "note": "独立分册《双系统》：为什么放弃翻译层（四角色 per-anim x/y 跨度实测）、单进程双系统架构与入口分派、A 批编译地基（59 份 import.hx 与 include 排除表）、依赖事实（hscript-improved 与 hxWebSockets 只能走 git）、CI 依次暴露的 7 个根因、当前状态与 hxcpp 耗时构成、边界与待决"
+        },
+        {
+          "path": "index.html",
+          "status": "modified",
+          "note": "顶部备用栏与页脚各加一个「双系统分册」入口，主手册章节不变"
+        },
+        {
+          "path": "vslice-cne/index.html",
+          "status": "modified",
+          "note": "开头加阶段提示：本册为翻译层阶段，已转为单进程双系统，并链接到新分册"
+        }
+      ]
+    },
     {
       "tag": "v1.5",
       "date": "2026-12-11",
       "title": "独立分册：V-Slice × CNE 融合层 API",
-      "latest": true,
+      "latest": false,
       "stats": {
         "added": 1,
         "modified": 2,

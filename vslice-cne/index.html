@@ -127,6 +127,10 @@ footer a{color:var(--text-2)}
     </div>
 
     <section class="doc" id="what">
+      <div class="note warn">
+        <b>阶段提示</b>
+        本册描述的是「翻译层」阶段的接口实现（把 <code>data/cne</code> 资源直接喂给 V-Slice）。该路线在角色定位上是结构性误差（每个动画自带 x/y，跨度最大 444px），已转为<strong>单进程双系统</strong> —— 见 <a href="../dual/index.html">双系统分册</a>。本册继续作为 CNE 资源格式（舞台 / 角色 XML、脚本、事件）的参考保留。
+      </div>
       <h2><span class="num">01</span>这一册是什么</h2>
       <p>主手册讲 CNE 本体怎么用。这一册讲的是另一件事：<strong>一个把 CNE 数据接到 V-Slice 上的兼容层</strong>，接口长什么样。</p>
       <p>它有三条不越界的硬规则，所有 API 都是围着这三条长的：</p>
